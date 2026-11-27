@@ -120,6 +120,7 @@ class BackgroundController(
         private var onCollectionStartFailed: () -> Unit = {}
 
         private lateinit var offBodyDetector: OffBodyDetector
+        private var offBodyDetectionEnabled: () -> Boolean = { true }
         private var serviceScope: CoroutineScope? = null
         private var offBodyJob: Job? = null
 
@@ -148,13 +149,15 @@ class BackgroundController(
             restartAfterProcessDeath = dependencies.restartAfterProcessDeath
             onCollectionStartFailed = dependencies.onCollectionStartFailed
             offBodyDetector = dependencies.offBodyDetector
+            offBodyDetectionEnabled = dependencies.offBodyDetectionEnabled
         }
 
         private fun run() {
             // A second start command (e.g. Start tapped twice) reaches onStartCommand again. Running
             // the rest again would replace offBodyJob without cancelling it, leaving an extra
-            // wrist-state collector running.
-            if (offBodyJob != null) {
+            // wrist-state collector running. serviceScope is set on every start, even when
+            // off-body detection is off and there is no offBodyJob.
+            if (serviceScope != null) {
                 Log.i(TAG, "Already running; ignoring the repeated start")
                 return
             }
@@ -183,9 +186,14 @@ class BackgroundController(
                 }
             isServiceRunning = true
 
+            serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+            if (!offBodyDetectionEnabled()) {
+                Log.i(TAG, "Off-body detection is turned off; sensors run whether or not the watch is worn")
+                return
+            }
+
             // Start off-body detection and observe wrist state
             offBodyDetector.start()
-            serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
             offBodyJob = serviceScope?.launch {
                 offBodyDetector.isOnWrist.collectLatest { isWorn ->
                     if (!isWorn) {

@@ -153,7 +153,8 @@ class WearableApplication : Application(), KoinComponent, BackgroundControllerDe
             sensors = sensors,
             serviceNotification = koin.get(),
             allowPartialSensing = true,
-            offBodyDetector = koin.get()
+            offBodyDetector = koin.get(),
+            offBodyDetectionEnabled = { BenchmarkRecorder.config.value.offBodyDetection },
         )
     }
 }

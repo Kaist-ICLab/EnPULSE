@@ -126,6 +126,10 @@
     <string name="benchmark_wake_lock">웨이크락</string>
     <string name="benchmark_wake_lock_on">CPU 깨어 있음</string>
     <string name="benchmark_off">끔</string>
+    <string name="benchmark_off_body">착용 감지</string>
+    <string name="benchmark_off_body_on">미착용 시 일시정지</string>
+    <string name="benchmark_off_body_off">끔: 항상 수집</string>
+    <string name="benchmark_off_body_locked">수집을 멈춰야 변경 가능</string>
     <string name="benchmark_scenario">시나리오</string>
     <string name="benchmark_scenario_input">시나리오 이름</string>
     <string name="benchmark_interval">간격</string>
