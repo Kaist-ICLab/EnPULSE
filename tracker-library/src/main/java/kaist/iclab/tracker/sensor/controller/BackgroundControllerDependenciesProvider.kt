@@ -1,5 +1,7 @@
 package kaist.iclab.tracker.sensor.controller
 
+import android.content.Context
+import androidx.core.app.NotificationCompat
 import kaist.iclab.tracker.sensor.core.Sensor
 import kaist.iclab.tracker.storage.core.StateStorage
 
@@ -25,6 +27,12 @@ data class BackgroundControllerDependencies(
      * tell the participant, since nothing else on screen shows that collection ended.
      */
     val onCollectionStartFailed: () -> Unit = {},
+    /**
+     * Called on the collection notification's builder just before it is built, after the title,
+     * text, icon and tap action are set. The watch uses it to attach a Wear OS OngoingActivity.
+     */
+    val decorateServiceNotification: (Context, NotificationCompat.Builder, notificationId: Int) -> Unit =
+        { _, _, _ -> },
 )
 
 interface BackgroundControllerDependenciesProvider {

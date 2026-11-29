@@ -118,6 +118,8 @@ class BackgroundController(
         private var partialSensingAllowed: Boolean = false
         private var restartAfterProcessDeath: Boolean = true
         private var onCollectionStartFailed: () -> Unit = {}
+        private var decorateServiceNotification: (Context, NotificationCompat.Builder, Int) -> Unit =
+            { _, _, _ -> }
 
         private lateinit var offBodyDetector: OffBodyDetector
         private var offBodyDetectionEnabled: () -> Boolean = { true }
@@ -148,6 +150,7 @@ class BackgroundController(
             partialSensingAllowed = dependencies.allowPartialSensing
             restartAfterProcessDeath = dependencies.restartAfterProcessDeath
             onCollectionStartFailed = dependencies.onCollectionStartFailed
+            decorateServiceNotification = dependencies.decorateServiceNotification
             offBodyDetector = dependencies.offBodyDetector
             offBodyDetectionEnabled = dependencies.offBodyDetectionEnabled
         }
@@ -391,6 +394,13 @@ class BackgroundController(
 
             if (pendingIntent != null) {
                 builder.setContentIntent(pendingIntent)
+            }
+
+            // The service must still start if the app's extra decoration fails.
+            try {
+                decorateServiceNotification(applicationContext, builder, props.notificationId)
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not decorate the collection notification", e)
             }
 
             return builder.build()

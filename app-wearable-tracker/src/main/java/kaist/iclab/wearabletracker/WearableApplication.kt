@@ -12,6 +12,7 @@ import kaist.iclab.tracker.sensor.controller.BackgroundController
 import kaist.iclab.tracker.sensor.controller.ControllerState
 import kaist.iclab.wearabletracker.data.PhoneCommunicationManager
 import kaist.iclab.wearabletracker.helpers.NotificationHelper
+import kaist.iclab.wearabletracker.helpers.CollectionOngoingActivity
 import kaist.iclab.tracker.sensor.core.Sensor
 import kaist.iclab.tracker.storage.core.StateStorage
 import kaist.iclab.wearabletracker.storage.SensorDataReceiver
@@ -149,12 +150,13 @@ class WearableApplication : Application(), KoinComponent, BackgroundControllerDe
             if (activeSensorIds == null) allSensors else allSensors.filter { it.id in activeSensorIds }
         return BackgroundControllerDependencies(
             controllerStateStorage = koin.get(named("watchControllerStateStorage")),
-            restartAfterProcessDeath = false,
+            restartAfterProcessDeath = true,
             sensors = sensors,
             serviceNotification = koin.get(),
             allowPartialSensing = true,
             offBodyDetector = koin.get(),
             offBodyDetectionEnabled = { BenchmarkRecorder.config.value.offBodyDetection },
+            decorateServiceNotification = CollectionOngoingActivity::apply,
         )
     }
 }

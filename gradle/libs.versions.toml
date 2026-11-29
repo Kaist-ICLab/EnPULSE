@@ -23,6 +23,7 @@ objectbox = "5.4.2"
 supabaseKt = "3.7.0"
 wearCompose = "1.6.2"
 wearInput = "1.2.0"
+wearOngoing = "1.0.0"
 wearToolingPreview = "1.0.0"
 composeMaterial = "1.11.4"
 composeMaterialIconsExtended = "1.7.8"
@@ -79,6 +80,7 @@ storage-kt = { module = "io.github.jan-tennert.supabase:storage-kt", version.ref
 supabase-kt = { module = "io.github.jan-tennert.supabase:supabase-kt", version.ref = "supabaseKt" }
 wear-compose-material = { group = "androidx.wear.compose", name = "compose-material", version.ref = "wearCompose" }
 wear-input = { group = "androidx.wear", name = "wear-input", version.ref = "wearInput" }
+wear-ongoing = { group = "androidx.wear", name = "wear-ongoing", version.ref = "wearOngoing" }
 wear-tooling-preview = { group = "androidx.wear", name = "wear-tooling-preview", version.ref = "wearToolingPreview" }
 
 #koin
