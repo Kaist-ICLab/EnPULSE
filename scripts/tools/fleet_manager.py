@@ -13,6 +13,8 @@ Usage:
   python scripts/tools/fleet_manager.py install
 """
 
+from __future__ import annotations
+
 import os
 import sys
 import json
