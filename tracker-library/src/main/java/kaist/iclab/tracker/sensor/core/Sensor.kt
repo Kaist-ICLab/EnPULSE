@@ -41,6 +41,13 @@ interface Sensor<C : SensorConfig, E : SensorEntity> {
     /* Stop collector to stop collecting data: RUNNING => READY */
     fun stop()
 
+    /**
+     * Pushes out anything the sensor's own buffer is still holding, so it arrives through the
+     * normal listener instead of waiting for the next scheduled delivery. Returns false where
+     * the sensor has no buffer to flush, which is the default.
+     */
+    fun flush(): Boolean = false
+
     /* Action-related */
     val entityClass: KClass<out E>
     fun addListener(listener: (E) -> Unit)

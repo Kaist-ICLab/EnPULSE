@@ -26,6 +26,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -104,6 +105,13 @@ class BackgroundController(
             /** How long the watch must read as off-wrist before sensors are paused. */
             private const val OFF_WRIST_PAUSE_DELAY_MS = 10_000L
 
+            /**
+             * How often to drain the sensors' own buffers. Short enough that a stall costs a
+             * minute of delivery rather than a whole session, long enough not to be a wake-up
+             * source in its own right.
+             */
+            private const val SENSOR_FLUSH_INTERVAL_MS = 60_000L
+
             /** Android 14+ allows the health service type only with one of these granted. */
             private val HEALTH_SERVICE_TYPE_PERMISSIONS = listOfNotNull(
                 Manifest.permission.ACTIVITY_RECOGNITION,
@@ -125,6 +133,7 @@ class BackgroundController(
         private var offBodyDetectionEnabled: () -> Boolean = { true }
         private var serviceScope: CoroutineScope? = null
         private var offBodyJob: Job? = null
+        private var flushJob: Job? = null
 
         override fun onCreate() {
             super.onCreate()
@@ -190,6 +199,26 @@ class BackgroundController(
             isServiceRunning = true
 
             serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+            // Samsung's health service buffers sensor data in its own process, which keeps
+            // running while this one is starved of CPU. Draining on a timer means that whenever
+            // this process is scheduled again it collects whatever piled up, instead of leaving
+            // it to the SDK's own delivery. The timer cannot tick while this process is held, and
+            // that is the point: it fires on the way out, so a stall delays data instead of
+            // losing it. Started before the off-body branch below returns, so it runs either way.
+            flushJob = serviceScope?.launch {
+                while (isActive) {
+                    delay(SENSOR_FLUSH_INTERVAL_MS)
+                    sensors.forEach { sensor ->
+                        try {
+                            sensor.flush()
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Failed to flush ${sensor.id}", e)
+                        }
+                    }
+                }
+            }
+
             if (!offBodyDetectionEnabled()) {
                 Log.i(TAG, "Off-body detection is turned off; sensors run whether or not the watch is worn")
                 return
@@ -253,6 +282,8 @@ class BackgroundController(
             // Clean up off-body detection
             offBodyJob?.cancel()
             offBodyJob = null
+            flushJob?.cancel()
+            flushJob = null
             serviceScope?.cancel()
             serviceScope = null
             if (::offBodyDetector.isInitialized) {

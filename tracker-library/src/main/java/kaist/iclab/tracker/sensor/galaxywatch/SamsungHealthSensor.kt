@@ -169,7 +169,7 @@ abstract class SamsungHealthSensor<C : SensorConfig, E : SensorEntity, D>(
      * (e.g. no listener registered, or this tracker type doesn't support flushing) or if
      * the request failed outright.
      */
-    open fun flush(): Boolean {
+    override fun flush(): Boolean {
         val t = tracker ?: return false
         return try {
             t.flush()
