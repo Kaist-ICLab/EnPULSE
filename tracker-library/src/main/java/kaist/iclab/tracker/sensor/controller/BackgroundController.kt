@@ -118,8 +118,11 @@ class BackgroundController(
         private var partialSensingAllowed: Boolean = false
         private var restartAfterProcessDeath: Boolean = true
         private var onCollectionStartFailed: () -> Unit = {}
+        private var decorateServiceNotification: (Context, NotificationCompat.Builder, Int) -> Unit =
+            { _, _, _ -> }
 
         private lateinit var offBodyDetector: OffBodyDetector
+        private var offBodyDetectionEnabled: () -> Boolean = { true }
         private var serviceScope: CoroutineScope? = null
         private var offBodyJob: Job? = null
 
@@ -147,14 +150,17 @@ class BackgroundController(
             partialSensingAllowed = dependencies.allowPartialSensing
             restartAfterProcessDeath = dependencies.restartAfterProcessDeath
             onCollectionStartFailed = dependencies.onCollectionStartFailed
+            decorateServiceNotification = dependencies.decorateServiceNotification
             offBodyDetector = dependencies.offBodyDetector
+            offBodyDetectionEnabled = dependencies.offBodyDetectionEnabled
         }
 
         private fun run() {
             // A second start command (e.g. Start tapped twice) reaches onStartCommand again. Running
             // the rest again would replace offBodyJob without cancelling it, leaving an extra
-            // wrist-state collector running.
-            if (offBodyJob != null) {
+            // wrist-state collector running. serviceScope is set on every start, even when
+            // off-body detection is off and there is no offBodyJob.
+            if (serviceScope != null) {
                 Log.i(TAG, "Already running; ignoring the repeated start")
                 return
             }
@@ -183,9 +189,14 @@ class BackgroundController(
                 }
             isServiceRunning = true
 
+            serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+            if (!offBodyDetectionEnabled()) {
+                Log.i(TAG, "Off-body detection is turned off; sensors run whether or not the watch is worn")
+                return
+            }
+
             // Start off-body detection and observe wrist state
             offBodyDetector.start()
-            serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
             offBodyJob = serviceScope?.launch {
                 offBodyDetector.isOnWrist.collectLatest { isWorn ->
                     if (!isWorn) {
@@ -383,6 +394,13 @@ class BackgroundController(
 
             if (pendingIntent != null) {
                 builder.setContentIntent(pendingIntent)
+            }
+
+            // The service must still start if the app's extra decoration fails.
+            try {
+                decorateServiceNotification(applicationContext, builder, props.notificationId)
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not decorate the collection notification", e)
             }
 
             return builder.build()

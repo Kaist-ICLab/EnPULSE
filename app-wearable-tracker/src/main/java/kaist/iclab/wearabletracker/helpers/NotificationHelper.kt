@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import kaist.iclab.tracker.sensor.controller.BackgroundController
 import kaist.iclab.wearabletracker.Constants
@@ -20,6 +21,8 @@ import kaist.iclab.wearabletracker.helpers.NotificationHelper.showSurveyTriggerN
  * Provides reusable methods for common notification patterns.
  */
 object NotificationHelper {
+    private const val TAG = "NotificationHelper"
+
     /**
      * Checks if the app has permission to use full-screen intents (Android 14+).
      */
@@ -420,6 +423,14 @@ object NotificationHelper {
 
         if (pendingIntent != null) {
             builder.setContentIntent(pendingIntent)
+        }
+
+        // The collection service and this one share the notification id, so whichever posts last
+        // is what the watch shows; both have to carry the ongoing activity.
+        try {
+            CollectionOngoingActivity.apply(context, builder, config.notificationId)
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not attach the ongoing activity", e)
         }
 
         return builder.build()

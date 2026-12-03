@@ -184,6 +184,33 @@ private fun BenchmarkSettingsScreen(backgroundController: BackgroundController) 
                     .fillMaxWidth()
                     .padding(bottom = 6.dp)
             )
+            // Read by the controller when collection starts, so it can't change mid-collection.
+            ToggleChip(
+                checked = config.offBodyDetection,
+                onCheckedChange = { checked -> save { it.copy(offBodyDetection = checked) } },
+                enabled = !locked && !collecting,
+                label = { Text(stringResource(R.string.benchmark_off_body)) },
+                secondaryLabel = {
+                    Text(
+                        stringResource(
+                            when {
+                                collecting -> R.string.benchmark_off_body_locked
+                                config.offBodyDetection -> R.string.benchmark_off_body_on
+                                else -> R.string.benchmark_off_body_off
+                            }
+                        )
+                    )
+                },
+                toggleControl = {
+                    androidx.wear.compose.material.Icon(
+                        imageVector = ToggleChipDefaults.switchIcon(config.offBodyDetection),
+                        contentDescription = null
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp)
+            )
             SettingChip(
                 label = stringResource(R.string.benchmark_scenario),
                 value = config.scenario,
