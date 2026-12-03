@@ -91,6 +91,15 @@ object BenchmarkRecorder {
     const val MAX_DURATION_MIN = 7 * 24 * 60
     const val WAKE_LOCK_TAG = "EnPULSE:BenchmarkRecorder"
 
+    /** Head room so the lock outlives the final sample of a run. */
+    private const val WAKE_LOCK_MARGIN_MS = 60_000L
+
+    /**
+     * Safety net: a process that dies without releasing the lock must not hold it
+     * indefinitely. Only reached by runs with no duration limit.
+     */
+    private const val WAKE_LOCK_MAX_HOLD_MS = 12 * 60 * 60_000L
+
     private val HEADER =
         "timestamp_iso,timestamp_ms,battery_level_pct,battery_voltage_mv,battery_temp_c," +
                 "battery_status,battery_charge_uah,collection_state," +
@@ -357,9 +366,29 @@ object BenchmarkRecorder {
 
     private fun stopService() = appContext.stopService(Intent(appContext, BenchmarkService::class.java))
 
+    /**
+     * Samples on a fixed cadence rather than a fixed pause. Each sample is due at
+     * `startedAt + n * intervalMs`, so the time spent taking one shortens the next wait
+     * instead of being added to it: without that anchor the cost of a sample (reading
+     * memory, /proc and the app data size) pushes every later sample further out, and the
+     * error accumulates for the whole run.
+     *
+     * Waking late is still possible -- `delay` cannot wake a suspended device, and a
+     * non-exempt app has no way to demand that it does -- so missed ticks are skipped
+     * rather than fired off back to back, which would fill metrics.csv with samples
+     * carrying nearly identical timestamps and hide the gap.
+     */
     private suspend fun sampleLoop(run: Run) {
+        var tick = 0L
         while (currentCoroutineContext().isActive) {
-            delay(run.intervalMs)
+            tick++
+            var due = run.startedAt + tick * run.intervalMs
+            val now = System.currentTimeMillis()
+            if (due <= now) {
+                tick = (now - run.startedAt) / run.intervalMs + 1
+                due = run.startedAt + tick * run.intervalMs
+            }
+            delay(due - System.currentTimeMillis())
             if (isPastDeadline(run)) {
                 fireDurationReached(run)
                 return
@@ -496,12 +525,25 @@ object BenchmarkRecorder {
      * Acquires the lock, or extends it, for a few sampling intervals. It is renewed at every
      * sample, so it lasts as long as the run but expires on its own if the process stops sampling.
      */
+    /**
+     * Holds the lock for the rest of the run rather than for a few intervals.
+     *
+     * The timeout used to be five minutes, renewed from inside the sample loop. That made
+     * the loop responsible for keeping alive the thing it depended on: one sample delayed
+     * past the timeout dropped the lock, the device could then suspend, and `delay` cannot
+     * wake it again -- so a late sample turned into a hole of arbitrary length instead of a
+     * late one. Covering the whole run removes that cliff; releaseWakeLock still runs in
+     * finishRun, and the cap keeps a lost process from holding the lock forever.
+     */
     private fun renewWakeLock(run: Run) {
         val lock = wakeLock ?: appContext.getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
             .apply { setReferenceCounted(false) }
             .also { wakeLock = it }
-        lock.acquire(maxOf(run.intervalMs * 3, 5 * 60_000L))
+        val remaining = run.endsAt?.minus(System.currentTimeMillis())
+        val hold = remaining?.plus(WAKE_LOCK_MARGIN_MS)?.coerceIn(run.intervalMs * 3, WAKE_LOCK_MAX_HOLD_MS)
+            ?: WAKE_LOCK_MAX_HOLD_MS
+        lock.acquire(hold)
     }
 
     private fun releaseWakeLock() {
