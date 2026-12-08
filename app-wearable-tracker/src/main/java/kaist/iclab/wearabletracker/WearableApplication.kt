@@ -90,10 +90,10 @@ class WearableApplication : Application(), KoinComponent, BackgroundControllerDe
     }
 
     /**
-     * A fresh process means nothing is collecting yet: Android does not restart the sensor
-     * service on its own (restartAfterProcessDeath = false), and a reboot doesn't resume it
-     * either. A saved RUNNING or PAUSED is left over from before the restart, so report it as
-     * stopped and ask the wearer to start collection again from the app.
+     * If the collection service isn't running in a fresh process, a saved RUNNING or PAUSED is
+     * left over from before: Android brings the service back after the process is killed
+     * (restartAfterProcessDeath = true), but not after a reboot. Report it as stopped and ask the
+     * wearer to start collection again from the app.
      */
     private fun markCollectionStoppedAfterRestart() {
         if (BackgroundController.ControllerService.isServiceRunning) return
