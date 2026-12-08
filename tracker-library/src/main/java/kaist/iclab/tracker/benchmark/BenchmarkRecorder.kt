@@ -126,6 +126,8 @@ object BenchmarkRecorder {
      * @property holdWakeLock keep the CPU awake for the whole run.
      * @property offBodyDetection pause sensors while the watch is off the wrist. Read by the
      *   controller when collection starts, so a change applies from the next collection start.
+     * @property workoutSession run a Health Services workout while collecting, so the watch keeps
+     *   the app running like a workout app. Applies from the next collection start.
      */
     data class Config(
         val mode: Mode = Mode.FOLLOW_COLLECTION,
@@ -134,6 +136,7 @@ object BenchmarkRecorder {
         val scenario: String = "default",
         val holdWakeLock: Boolean = true,
         val offBodyDetection: Boolean = true,
+        val workoutSession: Boolean = true,
     )
 
     /**
@@ -261,6 +264,7 @@ object BenchmarkRecorder {
             .putString("scenario", clean.scenario)
             .putBoolean("wake_lock", clean.holdWakeLock)
             .putBoolean("off_body", clean.offBodyDetection)
+            .putBoolean("workout_session", clean.workoutSession)
             .apply()
         _config.value = clean
     }
@@ -457,6 +461,7 @@ object BenchmarkRecorder {
         scenario = prefs.getString("scenario", null) ?: "default",
         holdWakeLock = prefs.getBoolean("wake_lock", true),
         offBodyDetection = prefs.getBoolean("off_body", true),
+        workoutSession = prefs.getBoolean("workout_session", true),
     )
 
     private fun loadRun(): Run? {
@@ -705,7 +710,8 @@ object BenchmarkRecorder {
             "Settings" to "mode ${cfg.mode.name.lowercase()}, interval ${cfg.intervalSec} s, " +
                     "duration ${if (cfg.durationMin > 0) "${cfg.durationMin} min" else "none"}, " +
                     "wake lock ${if (cfg.holdWakeLock) "on" else "off"}, " +
-                    "off-body detection ${if (cfg.offBodyDetection) "on" else "off"}",
+                    "off-body detection ${if (cfg.offBodyDetection) "on" else "off"}, " +
+                    "workout session ${if (cfg.workoutSession) "on" else "off"}",
         )
         val fromApp = try {
             appProbe.runInfo()

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
@@ -124,24 +125,11 @@ private fun BenchmarkSettingsScreen(backgroundController: BackgroundController) 
             )
 
             if (run?.independent == true) {
-                Chip(
-                    label = { Text(stringResource(R.string.benchmark_stop)) },
-                    onClick = { BenchmarkRecorder.stopIndependent() },
-                    colors = ChipDefaults.primaryChipColors(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 6.dp)
-                )
+                ActionChip(stringResource(R.string.benchmark_stop)) { BenchmarkRecorder.stopIndependent() }
             } else if (independent) {
-                Chip(
-                    label = { Text(stringResource(R.string.benchmark_start)) },
-                    onClick = { BenchmarkRecorder.startIndependent() },
-                    enabled = !locked,
-                    colors = ChipDefaults.primaryChipColors(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 6.dp)
-                )
+                ActionChip(stringResource(R.string.benchmark_start), enabled = !locked) {
+                    BenchmarkRecorder.startIndependent()
+                }
             }
             // Tapping switches between the two modes.
             SettingChip(
@@ -162,54 +150,41 @@ private fun BenchmarkSettingsScreen(backgroundController: BackgroundController) 
                     }
                 }
             )
-            ToggleChip(
+            SettingToggle(
+                label = stringResource(R.string.benchmark_wake_lock),
                 checked = config.holdWakeLock,
-                onCheckedChange = { checked -> save { it.copy(holdWakeLock = checked) } },
                 enabled = !locked,
-                label = { Text(stringResource(R.string.benchmark_wake_lock)) },
-                secondaryLabel = {
-                    Text(
-                        stringResource(
-                            if (config.holdWakeLock) R.string.benchmark_wake_lock_on else R.string.benchmark_off
-                        )
-                    )
-                },
-                toggleControl = {
-                    androidx.wear.compose.material.Icon(
-                        imageVector = ToggleChipDefaults.switchIcon(config.holdWakeLock),
-                        contentDescription = null
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp)
+                state = stringResource(
+                    if (config.holdWakeLock) R.string.benchmark_wake_lock_on else R.string.benchmark_off
+                ),
+                onCheckedChange = { checked -> save { it.copy(holdWakeLock = checked) } }
             )
-            // Read by the controller when collection starts, so it can't change mid-collection.
-            ToggleChip(
+            // These two are read when collection starts, so they can't change mid-collection.
+            SettingToggle(
+                label = stringResource(R.string.benchmark_off_body),
                 checked = config.offBodyDetection,
-                onCheckedChange = { checked -> save { it.copy(offBodyDetection = checked) } },
                 enabled = !locked && !collecting,
-                label = { Text(stringResource(R.string.benchmark_off_body)) },
-                secondaryLabel = {
-                    Text(
-                        stringResource(
-                            when {
-                                collecting -> R.string.benchmark_off_body_locked
-                                config.offBodyDetection -> R.string.benchmark_off_body_on
-                                else -> R.string.benchmark_off_body_off
-                            }
-                        )
-                    )
-                },
-                toggleControl = {
-                    androidx.wear.compose.material.Icon(
-                        imageVector = ToggleChipDefaults.switchIcon(config.offBodyDetection),
-                        contentDescription = null
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp)
+                state = stringResource(
+                    when {
+                        collecting -> R.string.benchmark_locked_while_collecting
+                        config.offBodyDetection -> R.string.benchmark_off_body_on
+                        else -> R.string.benchmark_off_body_off
+                    }
+                ),
+                onCheckedChange = { checked -> save { it.copy(offBodyDetection = checked) } }
+            )
+            SettingToggle(
+                label = stringResource(R.string.benchmark_workout),
+                checked = config.workoutSession,
+                enabled = !locked && !collecting,
+                state = stringResource(
+                    when {
+                        collecting -> R.string.benchmark_locked_while_collecting
+                        config.workoutSession -> R.string.benchmark_workout_on
+                        else -> R.string.benchmark_workout_off
+                    }
+                ),
+                onCheckedChange = { checked -> save { it.copy(workoutSession = checked) } }
             )
             SettingChip(
                 label = stringResource(R.string.benchmark_scenario),
@@ -248,6 +223,21 @@ private fun BenchmarkSettingsScreen(backgroundController: BackgroundController) 
     }
 }
 
+private val rowModifier = Modifier
+    .fillMaxWidth()
+    .padding(bottom = 6.dp)
+
+@Composable
+private fun ActionChip(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Chip(
+        label = { Text(label) },
+        onClick = onClick,
+        enabled = enabled,
+        colors = ChipDefaults.primaryChipColors(),
+        modifier = rowModifier
+    )
+}
+
 @Composable
 private fun SettingChip(label: String, value: String, enabled: Boolean, onClick: () -> Unit) {
     Chip(
@@ -256,9 +246,29 @@ private fun SettingChip(label: String, value: String, enabled: Boolean, onClick:
         onClick = onClick,
         enabled = enabled,
         colors = ChipDefaults.secondaryChipColors(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 6.dp)
+        modifier = rowModifier
+    )
+}
+
+/** An on/off setting; [state] is the line under the label. */
+@Composable
+private fun SettingToggle(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean,
+    state: String,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    ToggleChip(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = enabled,
+        label = { Text(label) },
+        secondaryLabel = { Text(state) },
+        toggleControl = {
+            Icon(imageVector = ToggleChipDefaults.switchIcon(checked), contentDescription = null)
+        },
+        modifier = rowModifier
     )
 }
 

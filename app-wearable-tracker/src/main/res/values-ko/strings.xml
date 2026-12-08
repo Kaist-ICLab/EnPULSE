@@ -129,7 +129,10 @@
     <string name="benchmark_off_body">착용 감지</string>
     <string name="benchmark_off_body_on">미착용 시 일시정지</string>
     <string name="benchmark_off_body_off">끔: 항상 수집</string>
-    <string name="benchmark_off_body_locked">수집을 멈춰야 변경 가능</string>
+    <string name="benchmark_workout">운동 세션</string>
+    <string name="benchmark_workout_on">운동으로 실행</string>
+    <string name="benchmark_workout_off">끔: 일반 백그라운드 앱</string>
+    <string name="benchmark_locked_while_collecting">수집을 멈춰야 변경 가능</string>
     <string name="benchmark_scenario">시나리오</string>
     <string name="benchmark_scenario_input">시나리오 이름</string>
     <string name="benchmark_interval">간격</string>

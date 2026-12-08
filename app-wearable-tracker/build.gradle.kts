@@ -80,6 +80,7 @@ dependencies {
     implementation(libs.wear.compose.material)
     implementation(libs.wear.input)
     implementation(libs.wear.ongoing)
+    implementation(libs.health.services.client)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.wear.tooling.preview)
     implementation(libs.compose.activity)
