@@ -123,27 +123,6 @@
             </intent-filter>
         </service>
 
-        <!-- Declared here, not registered at runtime: a runtime receiver cannot be reached
-             while the process is frozen, so the duration alarm waited in the queue and runs
-             stayed open until something else woke the app. -->
-        <receiver
-            android:name=".benchmark.BenchmarkDeadlineReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="kaist.iclab.tracker.benchmark.DURATION_REACHED" />
-            </intent-filter>
-        </receiver>
-
-        <!-- pradipta/testing only: keeps the process alive during an independent benchmark run -->
-        <service
-            android:name=".benchmark.BenchmarkService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Battery and memory benchmark for research testing." />
-        </service>
-
         <activity 
             android:name=".sensor.survey.activity.DefaultSurveyActivity"
             android:launchMode="singleTop" />

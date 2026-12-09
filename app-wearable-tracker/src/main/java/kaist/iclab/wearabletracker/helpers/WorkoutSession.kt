@@ -25,7 +25,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Runs a Health Services exercise for as long as collection runs (pradipta/testing only), so
+ * Runs a Health Services exercise for as long as collection runs, so
  * Wear OS treats EnPULSE the way it treats a workout app and keeps it running with the screen
  * off. The collection service's `health` foreground type and its workout ongoing activity
  * (CollectionOngoingActivity) are the other two parts of that; this is the session itself.

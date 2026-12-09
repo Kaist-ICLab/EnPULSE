@@ -4,11 +4,6 @@ import android.app.Application
 import kaist.iclab.tracker.sensor.controller.BackgroundControllerDependencies
 import kaist.iclab.tracker.sensor.controller.BackgroundControllerDependenciesProvider
 import androidx.core.app.NotificationManagerCompat
-import kaist.iclab.tracker.benchmark.BenchmarkAppProbe
-import kaist.iclab.tracker.benchmark.BenchmarkRecorder
-import kaist.iclab.tracker.benchmark.enabledSensorNames
-import kaist.iclab.wearabletracker.helpers.SyncPreferencesHelper
-import kaist.iclab.tracker.sensor.controller.BackgroundController
 import kaist.iclab.tracker.sensor.controller.ControllerService
 import kaist.iclab.tracker.sensor.controller.ControllerState
 import kaist.iclab.wearabletracker.data.PhoneCommunicationManager
@@ -75,19 +70,6 @@ class WearableApplication : Application(), KoinComponent, BackgroundControllerDe
         )
 
         markCollectionStoppedAfterRestart()
-
-        // Benchmarking (pradipta/testing only): record battery and EnPULSE's own memory while
-        // collection runs, and stop collection when the set duration runs out (the same call as
-        // the Stop button). Files stay in the app's own folder: MediaStore is not reliable on Wear OS.
-        BenchmarkRecorder.init(
-            this,
-            deviceRole = "watch",
-            saveToDownloads = false,
-            appProbe = watchBenchmarkProbe()
-        ) {
-            get<BackgroundController>().stop()
-        }
-
         observeCollectionForDataWriter()
     }
 
@@ -113,7 +95,7 @@ class WearableApplication : Application(), KoinComponent, BackgroundControllerDe
      * someone opens the app. PAUSED (watch not worn) keeps it alive, since no data arrives anyway
      * and restarting it from the background on resume could be refused.
      *
-     * The workout session follows the same rule (pradipta/testing only). Stopping it on the first
+     * The workout session follows the same rule. Stopping it on the first
      * state after a restart also ends a workout left over from a process that died mid-collection.
      */
     private fun observeCollectionForDataWriter() {
@@ -122,15 +104,10 @@ class WearableApplication : Application(), KoinComponent, BackgroundControllerDe
         val workoutSession = WorkoutSession(this, get<CoroutineScope>())
         get<CoroutineScope>().launch {
             controllerState.stateFlow.collect { state ->
-                BenchmarkRecorder.onCollectionState(state.flag)
                 when (state.flag) {
                     ControllerState.FLAG.RUNNING -> {
                         dataWriter.startBackgroundCollection()
-                        if (BenchmarkRecorder.config.value.workoutSession) {
-                            workoutSession.start()
-                        } else {
-                            workoutSession.stop()
-                        }
+                        workoutSession.start()
                         NotificationManagerCompat.from(this@WearableApplication)
                             .cancel(Constants.NotificationId.COLLECTION_STOPPED)
                     }
@@ -142,15 +119,6 @@ class WearableApplication : Application(), KoinComponent, BackgroundControllerDe
                 }
             }
         }
-    }
-
-    /** Run details: the sensors enabled at the start and the auto-sync interval. */
-    private fun watchBenchmarkProbe() = object : BenchmarkAppProbe {
-        override fun runInfo(): List<Pair<String, String>> = listOf(
-            "Enabled sensors" to enabledSensorNames(get<BackgroundController>().sensors),
-            "Auto-sync" to get<SyncPreferencesHelper>().getAutoSyncInterval()
-                .let { if (it > 0) "${it / 60_000} min" else "off" },
-        )
     }
 
     override fun provideBackgroundControllerDependencies(): BackgroundControllerDependencies {
@@ -169,7 +137,6 @@ class WearableApplication : Application(), KoinComponent, BackgroundControllerDe
             serviceNotification = koin.get(),
             allowPartialSensing = true,
             offBodyDetector = koin.get(),
-            offBodyDetectionEnabled = { BenchmarkRecorder.config.value.offBodyDetection },
             decorateServiceNotification = CollectionOngoingActivity::apply,
         )
     }

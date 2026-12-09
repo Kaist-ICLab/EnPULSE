@@ -12,11 +12,6 @@ data class BackgroundControllerDependencies(
     val allowPartialSensing: Boolean,
     val offBodyDetector: OffBodyDetector,
     /**
-     * Read each time collection starts. When it returns false, [offBodyDetector] is not started
-     * for that collection, so sensors keep running while the watch is off the wrist.
-     */
-    val offBodyDetectionEnabled: () -> Boolean = { true },
-    /**
      * Whether Android may restart collection by itself (START_STICKY) after the app's process
      * was killed. When false, collection stays stopped until it is started again from the app.
      */
