@@ -61,7 +61,9 @@ import kaist.iclab.mobiletracker.repository.SensorRecord
 import kaist.iclab.mobiletracker.repository.SortOrder
 import kaist.iclab.mobiletracker.ui.components.popup.DialogButtonConfig
 import kaist.iclab.mobiletracker.ui.components.popup.PopupDialog
+import androidx.compose.ui.tooling.preview.Preview
 import kaist.iclab.mobiletracker.ui.theme.AppColors
+import kaist.iclab.mobiletracker.ui.theme.AppTheme
 import kaist.iclab.mobiletracker.ui.theme.Dimens
 import kaist.iclab.mobiletracker.ui.utils.getSensorDisplayName
 import kaist.iclab.mobiletracker.utils.AppToast
@@ -1002,4 +1004,87 @@ private fun DateRangePickerDialog(
         ),
         onDismiss = onDismiss
     )
+}
+
+// ---- Previews ----
+// SensorDetailScreen itself reads a ViewModel and cannot be rendered without one. These are
+// the pieces that decide how a record, a header and the pager actually look.
+
+@Preview(name = "Header — watch sensor", showBackground = true)
+@Composable
+private fun SensorDetailHeaderWatchPreview() {
+    AppTheme {
+        SensorDetailHeader(
+            title = "Heart Rate",
+            isWatchSensor = true,
+            onNavigateBack = {}
+        )
+    }
+}
+
+@Preview(name = "Header — phone sensor", showBackground = true)
+@Composable
+private fun SensorDetailHeaderPhonePreview() {
+    AppTheme {
+        SensorDetailHeader(
+            title = "Ambient Light",
+            isWatchSensor = false,
+            isPhoneSensor = true,
+            onNavigateBack = {}
+        )
+    }
+}
+
+@Preview(name = "Record", showBackground = true)
+@Composable
+private fun RecordCardPreview() {
+    AppTheme {
+        RecordCard(
+            record = SensorRecord(
+                id = 4_812,
+                timestamp = 1_796_720_238_234,
+                fields = mapOf(
+                    "bpm" to "72",
+                    "ibi" to "833",
+                    "status" to "OK"
+                )
+            ),
+            onDelete = {}
+        )
+    }
+}
+
+/** A long value: the row has to stay readable when a field does not fit on one line. */
+@Preview(name = "Record — long field", showBackground = true)
+@Composable
+private fun RecordCardLongFieldPreview() {
+    AppTheme {
+        RecordCard(
+            record = SensorRecord(
+                id = 4_813,
+                timestamp = 1_796_720_268_511,
+                fields = mapOf(
+                    "accuracy" to "SENSOR_STATUS_ACCURACY_UNRELIABLE",
+                    "values" to "[-0.0431, 9.7712, 0.2290]"
+                )
+            ),
+            onDelete = {}
+        )
+    }
+}
+
+@Preview(name = "Pagination — first page", showBackground = true)
+@Composable
+private fun PaginationControlsFirstPagePreview() {
+    AppTheme {
+        PaginationControls(currentPage = 0, totalPages = 14, onPageChange = {})
+    }
+}
+
+@Preview(name = "Pagination — middle page", showBackground = true)
+@Composable
+private fun PaginationControlsMiddlePagePreview() {
+    AppTheme {
+        PaginationControls(currentPage = 6, totalPages = 14, onPageChange = {})
+    }
 }
