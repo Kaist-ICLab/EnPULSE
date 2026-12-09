@@ -140,7 +140,7 @@
             for research purposes, requiring foreground execution to ensure data collection reliability.
         -->
         <service
-            android:name="kaist.iclab.tracker.sensor.controller.BackgroundController$ControllerService"
+            android:name="kaist.iclab.tracker.sensor.controller.ControllerService"
             android:exported="false"
             android:foregroundServiceType="dataSync|health|specialUse|location|connectedDevice|microphone">
             <property

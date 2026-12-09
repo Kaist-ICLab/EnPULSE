@@ -9,6 +9,7 @@ import kaist.iclab.tracker.benchmark.BenchmarkRecorder
 import kaist.iclab.tracker.benchmark.enabledSensorNames
 import kaist.iclab.wearabletracker.helpers.SyncPreferencesHelper
 import kaist.iclab.tracker.sensor.controller.BackgroundController
+import kaist.iclab.tracker.sensor.controller.ControllerService
 import kaist.iclab.tracker.sensor.controller.ControllerState
 import kaist.iclab.wearabletracker.data.PhoneCommunicationManager
 import kaist.iclab.wearabletracker.helpers.NotificationHelper
@@ -97,7 +98,7 @@ class WearableApplication : Application(), KoinComponent, BackgroundControllerDe
      * wearer to start collection again from the app.
      */
     private fun markCollectionStoppedAfterRestart() {
-        if (BackgroundController.ControllerService.isServiceRunning) return
+        if (ControllerService.isServiceRunning) return
         val controllerState = get<StateStorage<ControllerState>>(named("watchControllerStateStorage"))
         val flag = controllerState.get().flag
         if (flag == ControllerState.FLAG.RUNNING || flag == ControllerState.FLAG.PAUSED) {
