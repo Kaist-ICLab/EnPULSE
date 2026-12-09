@@ -3,7 +3,6 @@ package kaist.iclab.tracker.benchmark
 import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -225,17 +224,6 @@ object BenchmarkRecorder {
         systemSampler = SystemSampler(appContext)
         _config.value = loadConfig()
         _activeRun.value = loadRun()
-
-        ContextCompat.registerReceiver(
-            appContext,
-            object : BroadcastReceiver() {
-                override fun onReceive(context: Context?, intent: Intent?) {
-                    scope.launch { _activeRun.value?.let { checkDeadline(it) } }
-                }
-            },
-            IntentFilter(ACTION_DURATION_REACHED),
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
 
         // An independent run outlives a process restart only if its service runs again.
         _activeRun.value?.takeIf { it.independent }?.let { run ->
@@ -506,6 +494,17 @@ object BenchmarkRecorder {
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to stop collection at the end of the duration", e)
             }
+        }
+    }
+
+    /**
+     * Called by [BenchmarkDeadlineReceiver] when the duration alarm fires. Reached from a
+     * process the system started only to deliver that broadcast, so it must not assume the
+     * run is already in memory: [init] has reloaded it by the time this runs.
+     */
+    internal fun onDeadlineAlarm() {
+        launchSafely("end the run at its deadline") {
+            _activeRun.value?.let { checkDeadline(it) }
         }
     }
 
