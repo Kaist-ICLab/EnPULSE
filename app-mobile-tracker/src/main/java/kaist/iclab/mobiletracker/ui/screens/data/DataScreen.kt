@@ -62,7 +62,9 @@ import kaist.iclab.mobiletracker.repository.SensorInfo
 import kaist.iclab.mobiletracker.services.upload.SensorUploadResult
 import kaist.iclab.mobiletracker.ui.components.popup.DialogButtonConfig
 import kaist.iclab.mobiletracker.ui.components.popup.PopupDialog
+import androidx.compose.ui.tooling.preview.Preview
 import kaist.iclab.mobiletracker.ui.theme.AppColors
+import kaist.iclab.mobiletracker.ui.theme.AppTheme
 import kaist.iclab.mobiletracker.ui.theme.Dimens
 import kaist.iclab.mobiletracker.ui.utils.getSensorDisplayName
 import kaist.iclab.mobiletracker.ui.utils.getSensorIcon
@@ -784,3 +786,73 @@ private fun formatRecordCount(count: Long): String {
     return count.toString()
 }
 
+
+// ---- Previews ----
+// Only the leaf composables are previewed: DataScreen itself reads a ViewModel, so it cannot
+// be rendered without one, while these take plain data and carry most of the layout decisions.
+
+@Preview(name = "Sensor — partly uploaded", showBackground = true)
+@Composable
+private fun SensorListItemPartlyUploadedPreview() {
+    AppTheme {
+        SensorListItem(
+            sensor = SensorInfo(
+                sensorId = "heart_rate",
+                displayName = "Heart Rate",
+                recordCount = 1_284,
+                lastRecordedTime = 1_796_720_238_234,
+                isWatchSensor = true,
+                uploadedRecordCount = 612
+            ),
+            onClick = {}
+        )
+    }
+}
+
+/** No upload has been attempted yet, so the percentage is absent rather than zero. */
+@Preview(name = "Sensor — never uploaded", showBackground = true)
+@Composable
+private fun SensorListItemNeverUploadedPreview() {
+    AppTheme {
+        SensorListItem(
+            sensor = SensorInfo(
+                sensorId = "ambient_light",
+                displayName = "Ambient Light",
+                recordCount = 0,
+                lastRecordedTime = null,
+                isPhoneSensor = true
+            ),
+            onClick = {}
+        )
+    }
+}
+
+@Preview(name = "Upload result — succeeded", showBackground = true)
+@Composable
+private fun UploadResultRowSucceededPreview() {
+    AppTheme {
+        UploadResultRow(
+            SensorUploadResult(
+                displayName = "Skin Temperature",
+                succeededCount = 240,
+                attemptedCount = 240,
+                isError = false
+            )
+        )
+    }
+}
+
+@Preview(name = "Upload result — failed", showBackground = true)
+@Composable
+private fun UploadResultRowFailedPreview() {
+    AppTheme {
+        UploadResultRow(
+            SensorUploadResult(
+                displayName = "PPG",
+                succeededCount = 31,
+                attemptedCount = 240,
+                isError = true
+            )
+        )
+    }
+}

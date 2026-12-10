@@ -4,10 +4,12 @@ import android.app.Application
 import kaist.iclab.tracker.sensor.controller.BackgroundControllerDependencies
 import kaist.iclab.tracker.sensor.controller.BackgroundControllerDependenciesProvider
 import androidx.core.app.NotificationManagerCompat
-import kaist.iclab.tracker.sensor.controller.BackgroundController
+import kaist.iclab.tracker.sensor.controller.ControllerService
 import kaist.iclab.tracker.sensor.controller.ControllerState
 import kaist.iclab.wearabletracker.data.PhoneCommunicationManager
 import kaist.iclab.wearabletracker.helpers.NotificationHelper
+import kaist.iclab.wearabletracker.helpers.CollectionOngoingActivity
+import kaist.iclab.wearabletracker.helpers.WorkoutSession
 import kaist.iclab.tracker.sensor.core.Sensor
 import kaist.iclab.tracker.storage.core.StateStorage
 import kaist.iclab.wearabletracker.storage.SensorDataReceiver
@@ -72,13 +74,13 @@ class WearableApplication : Application(), KoinComponent, BackgroundControllerDe
     }
 
     /**
-     * A fresh process means nothing is collecting yet: Android does not restart the sensor
-     * service on its own (restartAfterProcessDeath = false), and a reboot doesn't resume it
-     * either. A saved RUNNING or PAUSED is left over from before the restart, so report it as
-     * stopped and ask the wearer to start collection again from the app.
+     * If the collection service isn't running in a fresh process, a saved RUNNING or PAUSED is
+     * left over from before: Android brings the service back after the process is killed
+     * (restartAfterProcessDeath = true), but not after a reboot. Report it as stopped and ask the
+     * wearer to start collection again from the app.
      */
     private fun markCollectionStoppedAfterRestart() {
-        if (BackgroundController.ControllerService.isServiceRunning) return
+        if (ControllerService.isServiceRunning) return
         val controllerState = get<StateStorage<ControllerState>>(named("watchControllerStateStorage"))
         val flag = controllerState.get().flag
         if (flag == ControllerState.FLAG.RUNNING || flag == ControllerState.FLAG.PAUSED) {
@@ -92,20 +94,28 @@ class WearableApplication : Application(), KoinComponent, BackgroundControllerDe
      * the settings screen is open; otherwise nothing is saved after a reboot or a restart until
      * someone opens the app. PAUSED (watch not worn) keeps it alive, since no data arrives anyway
      * and restarting it from the background on resume could be refused.
+     *
+     * The workout session follows the same rule. Stopping it on the first
+     * state after a restart also ends a workout left over from a process that died mid-collection.
      */
     private fun observeCollectionForDataWriter() {
         val controllerState = get<StateStorage<ControllerState>>(named("watchControllerStateStorage"))
         val dataWriter = get<SensorDataReceiver>()
+        val workoutSession = WorkoutSession(this, get<CoroutineScope>())
         get<CoroutineScope>().launch {
             controllerState.stateFlow.collect { state ->
                 when (state.flag) {
                     ControllerState.FLAG.RUNNING -> {
                         dataWriter.startBackgroundCollection()
+                        workoutSession.start()
                         NotificationManagerCompat.from(this@WearableApplication)
                             .cancel(Constants.NotificationId.COLLECTION_STOPPED)
                     }
                     ControllerState.FLAG.PAUSED -> Unit
-                    else -> dataWriter.stopBackgroundCollection()
+                    else -> {
+                        dataWriter.stopBackgroundCollection()
+                        workoutSession.stop()
+                    }
                 }
             }
         }
@@ -122,11 +132,12 @@ class WearableApplication : Application(), KoinComponent, BackgroundControllerDe
             if (activeSensorIds == null) allSensors else allSensors.filter { it.id in activeSensorIds }
         return BackgroundControllerDependencies(
             controllerStateStorage = koin.get(named("watchControllerStateStorage")),
-            restartAfterProcessDeath = false,
+            restartAfterProcessDeath = true,
             sensors = sensors,
             serviceNotification = koin.get(),
             allowPartialSensing = true,
-            offBodyDetector = koin.get()
+            offBodyDetector = koin.get(),
+            decorateServiceNotification = CollectionOngoingActivity::apply,
         )
     }
 }

@@ -1,11 +1,7 @@
 package kaist.iclab.tracker.permission
 
 import android.Manifest
-import android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK
 import android.annotation.SuppressLint
-import android.app.AlarmManager
-import android.app.AppOpsManager
-import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -13,15 +9,11 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.health.connect.HealthPermissions
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.PowerManager
 import android.provider.Settings
-import android.text.TextUtils
 import android.util.Log
-import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
@@ -306,11 +298,11 @@ class AndroidPermissionManager(
         }
 
         return when (permission) {
-            Manifest.permission.PACKAGE_USAGE_STATS -> getPackageUsageStatsPermissionState()
-            Manifest.permission.BIND_ACCESSIBILITY_SERVICE -> getBindAccessibilityServicePermissionState()
-            Manifest.permission.BIND_NOTIFICATION_LISTENER_SERVICE -> getBindNotificationListenerServicePermissionState()
-            Manifest.permission.SCHEDULE_EXACT_ALARM -> getScheduleExactAlarmPermissionState()
-            Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS -> getIgnoreBatteryOptimizationsPermissionState()
+            Manifest.permission.PACKAGE_USAGE_STATS -> packageUsageStatsState(context)
+            Manifest.permission.BIND_ACCESSIBILITY_SERVICE -> bindAccessibilityServiceState(context)
+            Manifest.permission.BIND_NOTIFICATION_LISTENER_SERVICE -> bindNotificationListenerServiceState(context)
+            Manifest.permission.SCHEDULE_EXACT_ALARM -> scheduleExactAlarmState(context)
+            Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS -> ignoreBatteryOptimizationsState(context)
             else -> getRuntimePermissionState(permission)
         }
     }
@@ -404,74 +396,6 @@ class AndroidPermissionManager(
     private fun clearPermissionRequested(permission: String) {
         permissionTrackingPrefs.edit {
             remove("$KEY_PREFIX_REQUESTED$permission")
-        }
-    }
-
-    private fun getPackageUsageStatsPermissionState(): PermissionState {
-        val appOpsManager = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        val mode = if (Build.VERSION.SDK_INT >= 36) {
-            // Use checkOpNoThrow for API 36+ (recommended replacement for deprecated unsafeCheckOpNoThrow)
-            // Reference: https://developer.android.com/reference/android/app/AppOpsManager
-            appOpsManager.checkOpNoThrow(
-                AppOpsManager.OPSTR_GET_USAGE_STATS,
-                android.os.Process.myUid(),
-                context.packageName
-            )
-        } else
-        // Use unsafeCheckOpNoThrow for API 29-35 (available from API 29, deprecated in API 36)
-        // Reference: https://developer.android.com/reference/android/app/AppOpsManager#unsafeCheckOpNoThrow
-            @Suppress("DEPRECATION")
-            appOpsManager.unsafeCheckOpNoThrow(
-                AppOpsManager.OPSTR_GET_USAGE_STATS,
-                android.os.Process.myUid(),
-                context.packageName
-            )
-        return if (mode == AppOpsManager.MODE_ALLOWED) PermissionState.GRANTED else PermissionState.NOT_REQUESTED
-    }
-
-    private fun getBindAccessibilityServicePermissionState(): PermissionState {
-        val accessibilityManager =
-            context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-        val enabledServices = Settings.Secure.getString(
-            context.contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        ) ?: return PermissionState.NOT_REQUESTED
-
-        val enabledServicesList = TextUtils.split(enabledServices, ":")
-        val fullServiceName =
-            "${context.packageName}/${AccessibilityListener::class.java.canonicalName}$${AccessibilityListener.AccessibilityServiceAdaptor::class.simpleName}"
-
-        val isServiceRunning = accessibilityManager.getEnabledAccessibilityServiceList(
-            FEEDBACK_ALL_MASK
-        ).any { it.id == fullServiceName }
-
-        return if (enabledServicesList.contains(fullServiceName) && isServiceRunning) PermissionState.GRANTED else PermissionState.NOT_REQUESTED
-    }
-
-    private fun getBindNotificationListenerServicePermissionState(): PermissionState {
-        val notificationManager =
-            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        return if (notificationManager.isNotificationListenerAccessGranted(
-                ComponentName(
-                    context,
-                    NotificationListener.NotificationListenerServiceAdaptor::class.java
-                )
-            )
-        ) PermissionState.GRANTED else PermissionState.NOT_REQUESTED
-    }
-
-    private fun getScheduleExactAlarmPermissionState(): PermissionState {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return PermissionState.GRANTED
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        return if (alarmManager.canScheduleExactAlarms()) PermissionState.GRANTED else PermissionState.NOT_REQUESTED
-    }
-
-    private fun getIgnoreBatteryOptimizationsPermissionState(): PermissionState {
-        val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-        return if (powerManager.isIgnoringBatteryOptimizations(context.packageName)) {
-            PermissionState.GRANTED
-        } else {
-            PermissionState.NOT_REQUESTED
         }
     }
 
@@ -654,7 +578,7 @@ class AndroidPermissionManager(
 
     private fun requestPackageUsageStat() {
         if (getPermissionState(Manifest.permission.PACKAGE_USAGE_STATS) == PermissionState.GRANTED) return
-        getActivity()?.startActivity(createUsageAccessSettingsIntent())
+        getActivity()?.startActivity(usageAccessSettingsIntent(context))
     }
 
     private fun requestBindAccessibilityService() {
@@ -670,7 +594,7 @@ class AndroidPermissionManager(
     private fun requestScheduleExactAlarm() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         if (getPermissionState(Manifest.permission.SCHEDULE_EXACT_ALARM) == PermissionState.GRANTED) return
-        getActivity()?.startActivity(createScheduleExactAlarmIntent())
+        getActivity()?.startActivity(scheduleExactAlarmIntent(context))
     }
 
     @SuppressLint("BatteryLife")
@@ -682,25 +606,6 @@ class AndroidPermissionManager(
         getActivity()?.startActivity(intent)
     }
 
-    private fun createUsageAccessSettingsIntent(): Intent {
-        return Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
-            data = Uri.fromParts("package", context.packageName, null)
-        }
-    }
-
-    private fun createScheduleExactAlarmIntent(): Intent {
-        return Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-            data = Uri.fromParts("package", context.packageName, null)
-        }
-    }
-
-    private fun createAppDetailsIntent(): Intent {
-        return Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.fromParts("package", context.packageName, null)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-    }
-
     /**
      * Opens the appropriate settings page for a permission based on its ID.
      * This allows users to change or revoke granted permissions.
@@ -710,7 +615,7 @@ class AndroidPermissionManager(
     fun openPermissionSettings(permissionId: String) {
         val intent = when (permissionId) {
             Manifest.permission.PACKAGE_USAGE_STATS -> {
-                createUsageAccessSettingsIntent().apply {
+                usageAccessSettingsIntent(context).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             }
@@ -729,19 +634,19 @@ class AndroidPermissionManager(
                 try {
                     context.packageManager.getLaunchIntentForPackage(HardwareAvailabilityChecker.SAMSUNG_HEALTH_PACKAGE)?.apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    } ?: createAppDetailsIntent()
+                    } ?: appDetailsIntent(context)
                 } catch (_: Exception) {
-                    createAppDetailsIntent()
+                    appDetailsIntent(context)
                 }
             }
-            else -> createAppDetailsIntent()
+            else -> appDetailsIntent(context)
         }
 
         try {
             context.startActivity(intent)
         } catch (_: Exception) {
             // Fallback: open general app settings
-            context.startActivity(createAppDetailsIntent())
+            context.startActivity(appDetailsIntent(context))
         }
     }
 }
