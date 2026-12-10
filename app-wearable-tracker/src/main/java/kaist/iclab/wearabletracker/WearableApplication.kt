@@ -9,6 +9,7 @@ import kaist.iclab.tracker.sensor.controller.ControllerState
 import kaist.iclab.wearabletracker.data.PhoneCommunicationManager
 import kaist.iclab.wearabletracker.helpers.NotificationHelper
 import kaist.iclab.wearabletracker.helpers.CollectionOngoingActivity
+import kaist.iclab.wearabletracker.helpers.WorkoutSession
 import kaist.iclab.tracker.sensor.core.Sensor
 import kaist.iclab.tracker.storage.core.StateStorage
 import kaist.iclab.wearabletracker.storage.SensorDataReceiver
@@ -93,20 +94,28 @@ class WearableApplication : Application(), KoinComponent, BackgroundControllerDe
      * the settings screen is open; otherwise nothing is saved after a reboot or a restart until
      * someone opens the app. PAUSED (watch not worn) keeps it alive, since no data arrives anyway
      * and restarting it from the background on resume could be refused.
+     *
+     * The workout session follows the same rule. Stopping it on the first
+     * state after a restart also ends a workout left over from a process that died mid-collection.
      */
     private fun observeCollectionForDataWriter() {
         val controllerState = get<StateStorage<ControllerState>>(named("watchControllerStateStorage"))
         val dataWriter = get<SensorDataReceiver>()
+        val workoutSession = WorkoutSession(this, get<CoroutineScope>())
         get<CoroutineScope>().launch {
             controllerState.stateFlow.collect { state ->
                 when (state.flag) {
                     ControllerState.FLAG.RUNNING -> {
                         dataWriter.startBackgroundCollection()
+                        workoutSession.start()
                         NotificationManagerCompat.from(this@WearableApplication)
                             .cancel(Constants.NotificationId.COLLECTION_STOPPED)
                     }
                     ControllerState.FLAG.PAUSED -> Unit
-                    else -> dataWriter.stopBackgroundCollection()
+                    else -> {
+                        dataWriter.stopBackgroundCollection()
+                        workoutSession.stop()
+                    }
                 }
             }
         }

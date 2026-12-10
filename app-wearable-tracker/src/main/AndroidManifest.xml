@@ -30,6 +30,8 @@
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
+        <!-- Health Services, for the workout session (WorkoutSession). -->
+        <package android:name="com.google.android.wearable.healthservices" />
     </queries>
 
     <application
