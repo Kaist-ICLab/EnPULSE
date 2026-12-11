@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import kaist.iclab.mobiletracker.repository.CampaignSensorRepository
 import kaist.iclab.mobiletracker.services.AutoSyncManager
 import kaist.iclab.mobiletracker.services.SyncTimestampService
+import kaist.iclab.mobiletracker.utils.SensorTypeHelper
 import kaist.iclab.mobiletracker.utils.toCampaignSensorName
 import kaist.iclab.tracker.permission.AndroidPermissionManager
 import kaist.iclab.tracker.permission.PermissionState
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -85,6 +87,22 @@ class SettingsViewModel(
                 initialValue = sensors.associate { it.name to it.sensorStateFlow }
             )
     val controllerState = backgroundController.controllerStateFlow
+
+    /**
+     * Watch sensor IDs the joined campaign collects (the same list pushed to the watch over
+     * BLE). The phone has no per-sensor on/off control for the watch, so this is read-only.
+     */
+    val activeWatchSensorIds: StateFlow<List<String>> =
+        campaignSensorRepository.activeSensorsFlow
+            .map { activeSensors ->
+                val activeNames = activeSensors.map { it.name }.toSet()
+                SensorTypeHelper.watchSensorIds.filter { it.toCampaignSensorName() in activeNames }
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = SensorTypeHelper.activeWatchSensorIds(campaignSensorRepository).toList()
+            )
 
     init {
         // Note: PhoneSensorDataService lifecycle is managed at the Application level

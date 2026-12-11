@@ -12,22 +12,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,18 +29,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kaist.iclab.mobiletracker.R
 import kaist.iclab.mobiletracker.config.SupabaseConfigManager
 import kaist.iclab.mobiletracker.helpers.ImageAsset
+import kaist.iclab.mobiletracker.ui.components.PrimaryButton
 import kaist.iclab.mobiletracker.ui.theme.AppColors
 import kaist.iclab.mobiletracker.ui.theme.appTextFieldColors
 import kaist.iclab.mobiletracker.utils.AppToast
 
 /**
+ * Sign-in screen (Figma "Login" 14:1017): logo and app name, email and password, and a settings
+ * menu (language, server connection) at the top-right corner.
+ *
  * @param errorMessage the latest sign-in error, shown under the email form.
  */
 @Composable
@@ -86,43 +87,6 @@ fun LoginScreen(
             .fillMaxSize()
             .background(AppColors.Background)
     ) {
-        // Settings dropdown at top-right corner
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(Styles.LANGUAGE_DROPDOWN_PADDING)
-        ) {
-            IconButton(onClick = { expanded = true }) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = "Settings",
-                    tint = AppColors.TextSecondary
-                )
-            }
-
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                containerColor = AppColors.Background
-            ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_language)) },
-                    onClick = {
-                        expanded = false
-                        onNavigateToLanguage()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.server_config_title)) },
-                    onClick = {
-                        expanded = false
-                        onNavigateToServerConnection()
-                    }
-                )
-            }
-        }
-
-        // Main content
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -130,11 +94,7 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 ImageAsset(
                     assetPath = "icon.png",
                     contentDescription = stringResource(R.string.mobile_tracker_logo),
@@ -144,9 +104,9 @@ fun LoginScreen(
                 Text(
                     text = stringResource(R.string.mobile_tracker),
                     fontSize = Styles.TITLE_FONT_SIZE,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    color = Color.Black,
-                    style = MaterialTheme.typography.headlineLarge
+                    lineHeight = Styles.TITLE_LINE_HEIGHT,
+                    fontWeight = FontWeight.Bold,
+                    color = AppColors.TextPrimary
                 )
             }
             Spacer(modifier = Modifier.height(Styles.CONTENT_SPACING))
@@ -188,29 +148,53 @@ fun LoginScreen(
                 Text(
                     text = errorMessage,
                     color = AppColors.ErrorColor,
-                    fontSize = Styles.FORM_LABEL_FONT_SIZE,
+                    fontSize = Styles.BODY_FONT_SIZE,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
             Spacer(modifier = Modifier.height(Styles.FORM_FIELD_SPACING))
-            Button(
+            PrimaryButton(
+                text = stringResource(R.string.login_email_submit),
                 onClick = { submitEmail() },
                 enabled = email.isNotBlank() && password.isNotEmpty(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(Styles.BUTTON_HEIGHT),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AppColors.PrimaryColor,
-                    contentColor = Color.White
-                ),
-                shape = Styles.BUTTON_SHAPE
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // Settings menu at the top-right corner
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = Styles.SETTINGS_BUTTON_PADDING, end = Styles.SETTINGS_BUTTON_PADDING)
+        ) {
+            IconButton(onClick = { expanded = true }) {
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.nav_settings),
+                    tint = AppColors.TextSecondary
+                )
+            }
+
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                containerColor = AppColors.Background
             ) {
-                Text(
-                    text = stringResource(R.string.login_email_submit),
-                    fontSize = Styles.BUTTON_TEXT_FONT_SIZE
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.menu_language)) },
+                    onClick = {
+                        expanded = false
+                        onNavigateToLanguage()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.server_config_title)) },
+                    onClick = {
+                        expanded = false
+                        onNavigateToServerConnection()
+                    }
                 )
             }
         }
     }
 }
-

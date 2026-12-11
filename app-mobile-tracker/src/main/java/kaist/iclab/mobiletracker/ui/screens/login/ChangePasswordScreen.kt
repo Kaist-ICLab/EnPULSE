@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import kaist.iclab.mobiletracker.R
+import kaist.iclab.mobiletracker.ui.components.PrimaryButton
 import kaist.iclab.mobiletracker.ui.theme.AppColors
 import kaist.iclab.mobiletracker.ui.theme.appTextFieldColors
 
@@ -39,6 +36,7 @@ import kaist.iclab.mobiletracker.ui.theme.appTextFieldColors
  * Shown after a password sign-in while the profile's `reset_password` is still false: the
  * account was set up with an initial password, and the user has to choose their own before
  * going on. Leaving happens through navigation once the profile flag flips, or by logging out.
+ * Figma "비밀번호 변경" (21:1328).
  *
  * @param errorMessage the latest failure from the server, shown under the form.
  * @param onClearError called when the user edits the form, so a stale error goes away.
@@ -88,14 +86,16 @@ fun ChangePasswordScreen(
         Text(
             text = stringResource(R.string.change_password_title),
             fontSize = Styles.TITLE_FONT_SIZE,
+            lineHeight = Styles.TITLE_LINE_HEIGHT,
             fontWeight = FontWeight.Bold,
-            color = Color.Black,
-            style = MaterialTheme.typography.headlineLarge
+            color = AppColors.TextPrimary,
+            textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(Styles.FORM_FIELD_SPACING))
         Text(
             text = stringResource(R.string.change_password_description),
-            fontSize = Styles.FORM_LABEL_FONT_SIZE,
+            fontSize = Styles.BODY_FONT_SIZE,
+            lineHeight = Styles.BODY_LINE_HEIGHT,
             color = AppColors.TextSecondary,
             textAlign = TextAlign.Center
         )
@@ -134,38 +134,27 @@ fun ChangePasswordScreen(
             keyboardActions = KeyboardActions(onDone = { submit() }),
             modifier = Modifier.fillMaxWidth()
         )
+        Spacer(modifier = Modifier.height(Styles.FORM_FIELD_SPACING))
         if (shownError != null) {
-            Spacer(modifier = Modifier.height(Styles.FORM_FIELD_SPACING))
             Text(
                 text = shownError,
                 color = AppColors.ErrorColor,
-                fontSize = Styles.FORM_LABEL_FONT_SIZE,
+                fontSize = Styles.BODY_FONT_SIZE,
                 modifier = Modifier.fillMaxWidth()
             )
         }
         Spacer(modifier = Modifier.height(Styles.FORM_FIELD_SPACING))
-        Button(
+        PrimaryButton(
+            text = stringResource(R.string.change_password_submit),
             onClick = { submit() },
             enabled = password.isNotEmpty() && confirm.isNotEmpty(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(Styles.BUTTON_HEIGHT),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = AppColors.PrimaryColor,
-                contentColor = Color.White
-            ),
-            shape = Styles.BUTTON_SHAPE
-        ) {
-            Text(
-                text = stringResource(R.string.change_password_submit),
-                fontSize = Styles.BUTTON_TEXT_FONT_SIZE
-            )
-        }
-        Spacer(modifier = Modifier.height(Styles.FORM_FIELD_SPACING))
+            height = Styles.CHANGE_PASSWORD_BUTTON_HEIGHT,
+            modifier = Modifier.fillMaxWidth()
+        )
         TextButton(onClick = onLogout) {
             Text(
                 text = stringResource(R.string.logout_title),
-                fontSize = Styles.FORM_LABEL_FONT_SIZE,
+                fontSize = Styles.BODY_FONT_SIZE,
                 color = AppColors.TextSecondary
             )
         }

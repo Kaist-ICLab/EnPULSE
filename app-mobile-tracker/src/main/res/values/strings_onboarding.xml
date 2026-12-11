@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Onboarding flow (Figma "Onboarding" section): campaign confirmation, permission steps, sync setup. -->
+<resources>
+    <!-- Campaign confirmation -->
+    <string name="onboarding_confirm_title">Join %1$s?</string>
+    <string name="onboarding_confirm_join">Join</string>
+
+    <!-- Permission steps -->
+    <string name="onboarding_permission_title">Some permissions are needed to take part in the study</string>
+    <string name="onboarding_permission_sensors_title">Sensors that use this permission</string>
+    <string name="onboarding_permission_allow">Allow</string>
+    <string name="onboarding_permission_later">Later</string>
+    <string name="onboarding_permission_nearby_devices">Nearby devices</string>
+    <string name="onboarding_permission_nearby_devices_desc">Scan for nearby Bluetooth devices</string>
+
+    <!-- Why each permission is needed, shown under its name on its step -->
+    <string name="onboarding_permission_reason_notifications">Needed to run data collection in the foreground and show its progress.</string>
+    <string name="onboarding_permission_reason_location">Needed to record where the device is.</string>
+    <string name="onboarding_permission_reason_background_location">Needed to keep recording location while the app is in the background. Choose \"Allow all the time\".</string>
+    <string name="onboarding_permission_reason_microphone">Needed to analyze surrounding sound.</string>
+    <string name="onboarding_permission_reason_media">Needed to record information about media files on the device.</string>
+    <string name="onboarding_permission_reason_activity_recognition">Needed to recognize physical activities such as walking and running.</string>
+    <string name="onboarding_permission_reason_usage_stats">Needed to collect which apps are used and when.</string>
+    <string name="onboarding_permission_reason_ignore_battery_optimization">Needed so the system does not stop data collection in the background.</string>
+    <string name="onboarding_permission_reason_notification_listener">Needed to record information about the notifications you receive.</string>
+    <string name="onboarding_permission_reason_samsung_health">Needed to read this data from Samsung Health.</string>
+    <string name="onboarding_permission_reason_nearby_devices">Needed to scan for nearby Bluetooth devices.</string>
+
+    <!-- Denied permissions summary -->
+    <string name="onboarding_denied_title">These permissions were not granted</string>
+    <string name="onboarding_denied_description">The study needs the permissions below to run smoothly.</string>
+    <string name="onboarding_denied_note">You can turn permissions on or off later in Settings.</string>
+
+    <!-- Sync setup -->
+    <string name="onboarding_sync_title">Set how often data syncs automatically</string>
+    <string name="onboarding_sync_description">Automatic sync is needed to monitor the study\'s progress.</string>
+    <string name="onboarding_sync_phone_to_server">Sync from phone to server</string>
+    <string name="onboarding_sync_network_title">Allowed networks</string>
+    <string name="onboarding_sync_note">You can change the sync interval and network later in Settings.</string>
+</resources>

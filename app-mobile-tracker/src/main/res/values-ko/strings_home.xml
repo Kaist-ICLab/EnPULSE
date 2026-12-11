@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen strings added with the Figma UI overhaul. -->
+<resources>
+    <string name="home_campaign_fallback">참여 중인 캠페인</string>
+    <string name="home_stop_collection">데이터 수집 중지</string>
+    <string name="home_section_devices">주변 기기</string>
+    <string name="home_no_watch_paired">페어링된 워치 없음</string>
+    <string name="home_section_web_apps">웹앱</string>
+</resources>

@@ -3,25 +3,16 @@
     <!-- Navigation -->
     <string name="nav_home">홈</string>
     <string name="nav_data">데이터</string>
-    <string name="nav_web_apps">웹앱</string>
     <string name="nav_settings">설정</string>
 
     <!-- Home Screen -->
     <string name="home_hello">안녕하세요, %1$s님!</string>
-    <string name="home_greeting_subtitle">오늘의 데이터 수집 현황입니다.</string>
-    <string name="home_tracking_status">추적 상태</string>
     <string name="home_status_running">실행 중</string>
     <string name="home_status_stopped">중지됨</string>
-    <string name="home_daily_highlights">오늘의 데이터 현황</string>
-    <plurals name="home_logs_unit" tools:ignore="UnusedQuantity">
-        <item quantity="other">%1$d개 로그</item>
-    </plurals>
-    <string name="home_empty_state_message">데이터 수집을 시작해주세요</string>
-    <string name="home_watch_status_label">갤럭시 워치 기기</string>
+    <string name="home_watch_status_label">갤럭시 워치</string>
     <string name="home_watch_connected">연결됨</string>
-    <string name="home_watch_disconnected">연결 안 됨</string>
+    <string name="home_watch_disconnected">연결되지 않음</string>
     <string name="home_watch_not_installed">앱 미설치</string>
-    <string name="home_watch_name_label">페어링된 기기</string>
     <string name="unknown">알 수 없음</string>
     <string name="email_label">이메일</string>
     <string name="no_email">이메일 없음</string>
@@ -59,7 +50,6 @@
 
     <!-- Enable Tracker -->
     <string name="enable_tracker_title">데이터 수집 시작</string>
-    <string name="enable_tracker_description">센서 데이터 수집 시작 또는 중지</string>
 
     <!-- Logout Dialog -->
     <string name="logout_title">로그아웃</string>
@@ -72,7 +62,7 @@
     <string name="mobile_tracker_logo">EnPULSE 로고</string>
 
     <!-- Settings Menu -->
-    <string name="menu_account">계정</string>
+    <string name="menu_account">계정 및 캠페인</string>
     <string name="menu_campaign">캠페인</string>
     <string name="campaign_no_campaign_joined">캠페인 참여 없음</string>
     <string name="menu_language">언어</string>
@@ -86,7 +76,7 @@
     <string name="campaign_password_verify">확인</string>
     <string name="campaign_password_invalid">비밀번호가 올바르지 않습니다</string>
     <string name="campaign_password_error">비밀번호 확인 중 오류가 발생했습니다</string>
-    <string name="menu_phone_sensor">폰 센서 설정</string>
+    <string name="menu_phone_sensor">센서 데이터 수집</string>
     <string name="menu_permission">권한</string>
     <string name="menu_server_sync">자동 동기화</string>
 
@@ -95,14 +85,12 @@
     <!-- Language Screen -->
     <string name="language_english_full">English (United States)</string>
     <string name="language_korean_full">한국어 (대한민국)</string>
-    <string name="language_screen_description">앱 인터페이스에 사용할 언어를 선택하세요. 선택한 언어로 모든 텍스트와 메뉴가 표시됩니다.</string>
-    <string name="phone_sensor_screen_description">데이터 수집을 위해 개별 폰 센서를 활성화하거나 비활성화하세요. 각 센서를 켜거나 끄면 추적되는 데이터를 제어할 수 있습니다.</string>
+    <string name="phone_sensor_screen_description">센서 데이터 수집을 키거나 끌 수 있습니다.</string>
     <string name="phone_sensor_empty_config">해당 캠페인에 대해 연구자가 설정한 센서가 없습니다.</string>
     <string name="web_apps_screen_title">웹앱</string>
-    <string name="web_apps_screen_description">캠페인에 등록된 서드파티 웹앱입니다. 트리거 조건에 따라 폰에서 바로 열릴 수 있습니다.</string>
     <string name="web_apps_empty_config">아직 등록된 웹앱이 없습니다.</string>
     <string name="web_app_add_to_home">홈 화면에 추가</string>
-    <string name="permission_screen_description">추적할 데이터에 대한 권한을 허용해주세요. 권한을 거부하면 해당 센서의 추적만 비활성화되며 앱의 다른 기능에는 영향을 미치지 않습니다.</string>
+    <string name="permission_screen_description">데이터 수집을 위한 권한을 허용해주세요.\n권한을 거부하면 해당 센서의 데이터 수집이 이루어지지 않습니다.</string>
 
     <!-- Permission Names -->
     <string name="permission_name_notifications">알림</string>
@@ -234,10 +222,9 @@
     <string name="notification_description">백그라운드 센서 컨트롤러가 실행 중입니다</string>
     <string name="notification_collection_stopped_title">데이터 수집이 중지되었습니다</string>
     <string name="notification_collection_stopped_message">EnPULSE가 데이터 수집을 계속할 수 없습니다. 앱을 열고 데이터 수집을 다시 시작하세요.</string>
-    <string name="menu_server_connection">서버 연결 설정</string>
+    <string name="menu_server_connection">서버 연결</string>
 
     <string name="server_config_title">서버 설정</string>
-    <string name="server_config_description">사용자 지정 Supabase 백엔드 URL과 Anonymous Key를 설정하세요.</string>
     <string name="server_config_url_label">Supabase URL</string>
     <string name="server_config_save_restart">저장 및 앱 다시 시작</string>
     <string name="server_config_current_title">현재 활성 연결 정보:</string>
@@ -248,10 +235,9 @@
     <string name="server_config_restart_confirm_message">새 서버 설정을 적용하려면 앱을 다시 시작해야 합니다. 계속하시겠습니까?</string>
     <string name="server_config_restart_confirm_button">확인</string>
 
-    <string name="back_desc">뒤로 가기</string>
     <string name="copy_url_desc">URL 복사</string>
     <string name="copy_key_desc">Key 복사</string>
-    <string name="server_config_test_connection">연결 테스트</string>
+    <string name="server_config_test_connection">연결 확인</string>
     <string name="server_config_testing_connection">연결 테스트 중…</string>
     <string name="server_config_connection_success">연결에 성공했습니다!</string>
     <string name="server_config_connection_failed">연결에 실패했습니다. URL과 Key를 확인해주세요.</string>
@@ -266,9 +252,8 @@
     <string name="sync_last_successful_upload">마지막 성공한 업로드</string>
 
 
-    <string name="sync_automatic_sync_description">자동 데이터 동기화 설정을 구성하세요. 자동 업로드를 위한 동기화 간격 및 네트워크 기본 설정을 설정합니다.</string>
+    <string name="sync_automatic_sync_description">자동 업로드를 위한 동기화 간격 및 네트워크 기본 설정을 설정합니다.</string>
     <string name="sync_interval_title">동기화 간격</string>
-    <string name="sync_interval_description">선택한 간격에 따라 모든 센서 데이터를 서버에 자동 업로드합니다.</string>
     <string name="sync_interval_option_none">자동 동기화 안 함</string>
     <string name="sync_interval_option_5_min">5분마다</string>
     <string name="sync_interval_option_30_min">30분마다</string>
@@ -277,8 +262,7 @@
     <string name="sync_interval_option_6_hour">6시간마다</string>
     <string name="sync_interval_option_12_hour">12시간마다</string>
 
-    <string name="sync_network_title">동기화 네트워크</string>
-    <string name="sync_network_description">선택한 네트워크 유형이 사용 가능할 때만 데이터를 자동으로 업로드합니다.</string>
+    <string name="sync_network_title">사용 가능한 네트워크</string>
     <string name="sync_network_option_all">모든 네트워크</string>
     <string name="sync_network_option_wifi_only">Wi-Fi만</string>
     <string name="sync_network_option_mobile_only">모바일 데이터만</string>
@@ -360,8 +344,6 @@
 
     <string name="onboarding_loading">캠페인 로딩 중…</string>
     <string name="onboarding_no_campaigns">사용 가능한 캠페인이 없습니다</string>
-    <string name="onboarding_survey_fetch_error">캠페인은 저장되었으나, 설문 로딩에 실패했습니다.</string>
-    <string name="onboarding_start">시작</string>
     <string name="onboarding_help_text_config">설정 세부 정보는 연구자에게 문의해주세요.</string>
 
     <!-- Pagination -->

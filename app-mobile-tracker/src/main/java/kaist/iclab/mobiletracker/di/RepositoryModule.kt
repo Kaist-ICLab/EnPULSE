@@ -1,7 +1,6 @@
 package kaist.iclab.mobiletracker.di
 
 import org.koin.android.ext.koin.androidContext
-import kaist.iclab.mobiletracker.db.obx.SensorStores
 import kaist.iclab.mobiletracker.helpers.SupabaseHelper
 import kaist.iclab.mobiletracker.repository.CampaignRepository
 import kaist.iclab.mobiletracker.repository.CampaignRepositoryImpl
@@ -38,7 +37,6 @@ val repositoryModule = module {
     // HomeRepository for Home screen dashboard
     single<HomeRepository> {
         HomeRepositoryImpl(
-            stores = get<SensorStores>(),
             watchSensorRepository = get()
         )
     }

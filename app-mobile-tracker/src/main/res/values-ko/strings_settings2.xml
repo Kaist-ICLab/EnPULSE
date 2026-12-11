@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings added with the Figma overhaul of the Permission / Sensor / Language / About screens. -->
+<resources>
+    <string name="settings_sensor_section_phone">스마트폰</string>
+    <string name="settings_sensor_section_watch">스마트워치</string>
+    <string name="settings_language_selected">선택됨</string>
+</resources>

@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,7 +38,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -50,9 +49,10 @@ import androidx.navigation.NavController
 import kaist.iclab.mobiletracker.MainActivity
 import kaist.iclab.mobiletracker.R
 import kaist.iclab.mobiletracker.config.SupabaseConfigManager
+import kaist.iclab.mobiletracker.ui.components.AppHeader
+import kaist.iclab.mobiletracker.ui.components.DesignTokens
 import kaist.iclab.mobiletracker.ui.components.popup.DialogButtonConfig
 import kaist.iclab.mobiletracker.ui.components.popup.PopupDialog
-import kaist.iclab.mobiletracker.ui.screens.settings.Styles
 import kaist.iclab.mobiletracker.ui.theme.AppColors
 import kaist.iclab.mobiletracker.ui.theme.appTextFieldColors
 import kaist.iclab.mobiletracker.utils.AppToast
@@ -61,6 +61,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
+
+/** Corner radius of the server connection cards (Figma "Current Connection Card" / "Edit Card"). */
+private val ServerCardShape = RoundedCornerShape(20.dp)
 
 @Composable
 fun ServerConnectionScreen(
@@ -85,56 +88,26 @@ fun ServerConnectionScreen(
             .background(AppColors.Background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header with back button and title
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(Styles.HEADER_HEIGHT)
-                    .padding(horizontal = Styles.HEADER_HORIZONTAL_PADDING),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = { navController.popBackStack() }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.back_desc)
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.menu_server_connection),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = Styles.TITLE_FONT_SIZE
-                )
-            }
+            AppHeader(
+                title = stringResource(R.string.menu_server_connection),
+                onBack = { navController.popBackStack() }
+            )
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(bottom = 24.dp)
+                    .padding(
+                        start = DesignTokens.ScreenPadding,
+                        end = DesignTokens.ScreenPadding,
+                        bottom = 24.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.CardSpacing)
             ) {
-                Text(
-                    text = stringResource(R.string.server_config_description),
-                    color = AppColors.TextSecondary,
-                    fontSize = Styles.SCREEN_DESCRIPTION_FONT_SIZE,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = Styles.SCREEN_DESCRIPTION_HORIZONTAL_PADDING,
-                            end = Styles.SCREEN_DESCRIPTION_HORIZONTAL_PADDING,
-                            bottom = Styles.SCREEN_DESCRIPTION_BOTTOM_PADDING
-                        )
-                )
-
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = Styles.CARD_CONTAINER_HORIZONTAL_PADDING,
-                            end = Styles.CARD_CONTAINER_HORIZONTAL_PADDING,
-                            bottom = 12.dp
-                        ),
+                    modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = AppColors.White),
-                    shape = Styles.CARD_SHAPE
+                    shape = ServerCardShape
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
@@ -224,11 +197,9 @@ fun ServerConnectionScreen(
                 }
 
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Styles.CARD_CONTAINER_HORIZONTAL_PADDING),
+                    modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = AppColors.White),
-                    shape = Styles.CARD_SHAPE
+                    shape = ServerCardShape
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         OutlinedTextField(
@@ -245,9 +216,7 @@ fun ServerConnectionScreen(
                                 )
                             },
                             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 8.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             shape = RoundedCornerShape(kaist.iclab.mobiletracker.ui.theme.Dimens.CornerRadiusMedium),
                             colors = appTextFieldColors()
@@ -280,20 +249,20 @@ fun ServerConnectionScreen(
                             if (isCheckingConnection) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(20.dp),
-                                    color = Color.White,
+                                    color = AppColors.White,
                                     strokeWidth = 2.dp
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     stringResource(R.string.server_config_testing_connection),
-                                    color = Color.White,
+                                    color = AppColors.White,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             } else {
                                 Text(
                                     stringResource(R.string.server_config_test_connection),
-                                    color = Color.White,
+                                    color = AppColors.White,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -333,7 +302,7 @@ fun ServerConnectionScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.server_config_save_restart),
-                                color = if (connectionCheckResult == true) Color.White else AppColors.TextSecondary,
+                                color = if (connectionCheckResult == true) AppColors.White else AppColors.TextSecondary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )

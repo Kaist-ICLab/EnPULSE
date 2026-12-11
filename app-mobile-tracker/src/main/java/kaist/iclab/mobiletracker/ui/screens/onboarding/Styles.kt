@@ -1,37 +1,51 @@
 package kaist.iclab.mobiletracker.ui.screens.onboarding
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Style constants for OnboardingScreen
+ * Style constants for the onboarding flow (Figma "Onboarding" section).
  */
 object Styles {
-    // Padding
-    val SCREEN_PADDING_HORIZONTAL = 20.dp
-    val HEADER_TOP_PADDING = 24.dp
-    val BOTTOM_PADDING = 24.dp
-    val SPACING_XXL = 24.dp
-    val SPACING_L = 16.dp
-    val SPACING_M = 12.dp
-    val SPACING_S = 8.dp
+    // Page: cards span the screen minus 16dp, text and buttons are inset another 16dp (32dp total).
+    val PAGE_HORIZONTAL_PADDING = 16.dp
+    val PAGE_VERTICAL_PADDING = 32.dp
+    val TEXT_HORIZONTAL_PADDING = 16.dp
 
-    // Font sizes
-    val WELCOME_FONT_SIZE = 22.sp
-    val DESCRIPTION_FONT_SIZE = 14.sp
-    val ITEM_FONT_SIZE = 14.sp
-    val START_BUTTON_FONT_SIZE = 16.sp
-    val LOGOUT_BUTTON_FONT_SIZE = 14.sp
+    // Spacing between blocks
+    val SPACING_TITLE_BODY = 12.dp
+    val SPACING_SECTION = 28.dp
+    val SPACING_BEFORE_BUTTONS = 24.dp
+    val SPACING_ILLUSTRATION_BELOW = 24.dp
+    val SPACING_NOTE_BUTTON = 12.dp
+    val BUTTON_GAP = 12.dp
+
+    // Primary / secondary button width ratio of the two-button rows (183dp : 101dp)
+    const val PRIMARY_BUTTON_WEIGHT = 183f
+    const val SECONDARY_BUTTON_WEIGHT = 101f
+
+    // Text
+    val TITLE_FONT_SIZE = 24.sp
+    val TITLE_LINE_HEIGHT = 32.sp
+    val BODY_FONT_SIZE = 14.sp
+    val BODY_LINE_HEIGHT = 24.sp
     val HELP_FONT_SIZE = 12.sp
+    val ROW_FONT_SIZE = 15.sp
+    val ROW_LINE_HEIGHT = 24.sp
 
-    // Component sizes
+    // Permission illustration placeholder
+    val ILLUSTRATION_WIDTH = 244.dp
+    val ILLUSTRATION_HEIGHT = 177.dp
+    val ILLUSTRATION_SHAPE = RoundedCornerShape(12.dp)
+
+    // Campaign list
     val LOGO_SIZE = 56.dp
-    val BUTTON_HEIGHT = 50.dp
-    val LIST_MAX_HEIGHT = 260.dp
-    val ITEM_VERTICAL_PADDING = 14.dp
-    val ITEM_HORIZONTAL_PADDING = 16.dp
+    val LOGO_SPACING = 16.dp
+    val CAMPAIGN_ROW_VERTICAL_PADDING = 14.dp
 
-    // Border
-    val BORDER_WIDTH = 1.dp
-    val CORNER_RADIUS = 12.dp
+    // Sensor rows on a permission step
+    val SENSOR_ROW_VERTICAL_PADDING = 6.dp
+    val ROW_HORIZONTAL_PADDING = 16.dp
+    val ROW_ICON_SPACING = 15.dp
 }

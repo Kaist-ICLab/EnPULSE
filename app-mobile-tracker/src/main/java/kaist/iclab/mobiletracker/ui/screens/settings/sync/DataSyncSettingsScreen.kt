@@ -2,28 +2,19 @@ package kaist.iclab.mobiletracker.ui.screens.settings.sync
 
 import android.content.res.Resources
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
@@ -36,23 +27,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import kaist.iclab.mobiletracker.Constants
 import kaist.iclab.mobiletracker.R
 import kaist.iclab.mobiletracker.services.SyncTimestampService
+import kaist.iclab.mobiletracker.ui.components.AppHeader
+import kaist.iclab.mobiletracker.ui.components.DesignTokens
+import kaist.iclab.mobiletracker.ui.components.IconMenuRow
+import kaist.iclab.mobiletracker.ui.components.MenuCard
+import kaist.iclab.mobiletracker.ui.components.ScreenDescription
+import kaist.iclab.mobiletracker.ui.components.SectionTitle
 import kaist.iclab.mobiletracker.ui.components.popup.DialogButtonConfig
 import kaist.iclab.mobiletracker.ui.components.popup.PopupDialog
 import kaist.iclab.mobiletracker.ui.theme.AppColors
 import org.koin.compose.koinInject
 
 /**
- * Auto Sync Settings screen (formerly Data & Sync)
+ * Auto sync settings screen (Figma "자동 동기화"): phone-to-server upload interval and
+ * allowed network, each opening a picker dialog.
  */
 @Composable
 fun ServerSyncSettingsScreen(
@@ -60,6 +56,8 @@ fun ServerSyncSettingsScreen(
     navController: NavController,
     syncTimestampService: SyncTimestampService = koinInject()
 ) {
+    val resources = LocalResources.current
+
     // Automatic sync interval and network settings
     var selectedIntervalMs by remember {
         mutableLongStateOf(syncTimestampService.getAutoSyncIntervalMs())
@@ -72,119 +70,48 @@ fun ServerSyncSettingsScreen(
     var showIntervalDialog by remember { mutableStateOf(false) }
     var showNetworkDialog by remember { mutableStateOf(false) }
 
-    // Settings items
-    val settingsItems = listOf(
-        SettingItem.Interval,
-        SettingItem.Network
-    )
-
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(AppColors.Background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header with back button and title
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(Styles.HEADER_HEIGHT)
-                    .padding(horizontal = Styles.HEADER_HORIZONTAL_PADDING),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = { navController.popBackStack() }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back"
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.menu_server_sync),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = Styles.TITLE_FONT_SIZE
-                )
-            }
-
-            // Description text
-            Text(
-                text = stringResource(R.string.sync_automatic_sync_description),
-                color = AppColors.TextSecondary,
-                fontSize = Styles.SCREEN_DESCRIPTION_FONT_SIZE,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = Styles.SCREEN_DESCRIPTION_HORIZONTAL_PADDING,
-                        end = Styles.SCREEN_DESCRIPTION_HORIZONTAL_PADDING,
-                        bottom = Styles.SCREEN_DESCRIPTION_BOTTOM_PADDING
-                    )
+            AppHeader(
+                title = stringResource(R.string.menu_server_sync),
+                onBack = { navController.popBackStack() }
             )
 
-            Box(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Styles.CARD_CONTAINER_HORIZONTAL_PADDING)
-                    .padding(bottom = Styles.SETTING_CONTAINER_BOTTOM_PADDING)
-                    .clip(Styles.CONTAINER_SHAPE)
-                    .background(AppColors.White)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        start = DesignTokens.ScreenPadding,
+                        end = DesignTokens.ScreenPadding,
+                        bottom = DesignTokens.ScreenPadding
+                    ),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.CardSpacing)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    settingsItems.forEachIndexed { index, item ->
-                        val isLast = index == settingsItems.size - 1
-                        val currentValue = when (item) {
-                            SettingItem.Interval -> getIntervalLabel(
-                                LocalResources.current,
-                                selectedIntervalMs
-                            )
+                ScreenDescription(text = stringResource(R.string.sync_automatic_sync_description))
 
-                            SettingItem.Network -> getNetworkLabel(
-                                LocalResources.current,
-                                selectedNetworkMode
-                            )
-                        }
-                        val icon = when (item) {
-                            SettingItem.Interval -> Icons.Filled.Schedule
-                            SettingItem.Network -> Icons.Filled.NetworkCheck
-                        }
-                        val title = when (item) {
-                            SettingItem.Interval -> stringResource(R.string.sync_interval_title)
-                            SettingItem.Network -> stringResource(R.string.sync_network_title)
-                        }
-                        val description = when (item) {
-                            SettingItem.Interval -> stringResource(R.string.sync_interval_description)
-                            SettingItem.Network -> stringResource(R.string.sync_network_description)
-                        }
-
-                        AutomaticSyncSettingCard(
-                            title = title,
-                            description = description,
-                            currentValue = currentValue,
-                            icon = icon,
-                            isEnabled = true,
-                            onClick = {
-                                when (item) {
-                                    SettingItem.Interval -> showIntervalDialog = true
-                                    SettingItem.Network -> showNetworkDialog = true
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    SectionTitle(text = stringResource(R.string.sync_section_phone_to_server))
+                    MenuCard {
+                        IconMenuRow(
+                            title = stringResource(R.string.sync_interval_title),
+                            icon = Icons.Filled.Schedule,
+                            iconTint = AppColors.PrimaryColor,
+                            status = getIntervalLabel(resources, selectedIntervalMs),
+                            onClick = { showIntervalDialog = true }
                         )
-
-                        // Add horizontal divider between cards (not after the last one)
-                        if (!isLast) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                HorizontalDivider(
-                                    color = AppColors.BorderDark,
-                                    thickness = 0.dp,
-                                    modifier = Modifier.fillMaxWidth(Styles.DIVIDER_WIDTH_RATIO)
-                                )
-                            }
-                        }
+                        IconMenuRow(
+                            title = stringResource(R.string.sync_network_title),
+                            icon = Icons.Filled.NetworkCheck,
+                            iconTint = AppColors.PrimaryColor,
+                            status = getNetworkLabel(resources, selectedNetworkMode),
+                            showDivider = false,
+                            onClick = { showNetworkDialog = true }
+                        )
                     }
                 }
             }
@@ -213,90 +140,6 @@ fun ServerSyncSettingsScreen(
                     syncTimestampService.setAutoSyncNetworkMode(mode)
                     showNetworkDialog = false
                 }
-            )
-        }
-    }
-}
-
-private sealed class SettingItem {
-    abstract val name: String
-
-    object Interval : SettingItem() {
-        override val name = "Interval"
-    }
-
-    object Network : SettingItem() {
-        override val name = "Network"
-    }
-}
-
-@Composable
-private fun AutomaticSyncSettingCard(
-    title: String,
-    description: String,
-    currentValue: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    isEnabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AppColors.Transparent),
-        shape = Styles.CARD_SHAPE
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onClick() }
-                .padding(
-                    horizontal = Styles.CARD_HORIZONTAL_PADDING,
-                    vertical = Styles.CARD_VERTICAL_PADDING
-                )
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                modifier = Modifier.size(Styles.ICON_SIZE),
-                tint = AppColors.PrimaryColor
-            )
-            Spacer(Modifier.width(Styles.ICON_SPACER_WIDTH))
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = title,
-                    color = AppColors.TextPrimary,
-                    fontSize = Styles.TEXT_FONT_SIZE,
-                    lineHeight = Styles.TEXT_LINE_HEIGHT,
-                    modifier = Modifier.padding(top = Styles.TEXT_TOP_PADDING)
-                )
-                Text(
-                    text = currentValue,
-                    color = AppColors.PrimaryColor,
-                    fontSize = Styles.STATUS_TEXT_FONT_SIZE,
-                    lineHeight = Styles.STATUS_TEXT_LINE_HEIGHT,
-                    modifier = Modifier.padding(top = Styles.STATUS_TOP_PADDING)
-                )
-                Text(
-                    text = description,
-                    color = AppColors.TextSecondary,
-                    fontSize = Styles.CARD_DESCRIPTION_FONT_SIZE,
-                    lineHeight = Styles.CARD_DESCRIPTION_LINE_HEIGHT,
-                    modifier = Modifier
-                        .padding(
-                            top = Styles.CARD_DESCRIPTION_TOP_PADDING,
-                            bottom = Styles.CARD_DESCRIPTION_BOTTOM_PADDING
-                        )
-                )
-            }
-            Spacer(Modifier.width(Styles.SPACER_WIDTH))
-            Icon(
-                imageVector = Icons.Filled.ChevronRight,
-                contentDescription = null,
-                tint = AppColors.TextSecondary,
-                modifier = Modifier.size(24.dp)
             )
         }
     }
@@ -345,7 +188,7 @@ private fun IntervalSelectionDialog(
                         )
                         Text(
                             text = getIntervalLabel(LocalResources.current, intervalMs),
-                            fontSize = Styles.STATUS_TEXT_FONT_SIZE,
+                            fontSize = 13.sp,
                             color = AppColors.TextPrimary
                         )
                     }
@@ -408,7 +251,7 @@ private fun NetworkSelectionDialog(
                         )
                         Text(
                             text = getNetworkLabel(LocalResources.current, mode),
-                            fontSize = Styles.STATUS_TEXT_FONT_SIZE,
+                            fontSize = 13.sp,
                             color = AppColors.TextPrimary
                         )
                     }

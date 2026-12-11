@@ -1,8 +1,8 @@
 package kaist.iclab.mobiletracker.ui.screens.settings.language
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,53 +14,59 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kaist.iclab.mobiletracker.R
+import kaist.iclab.mobiletracker.ui.components.DesignTokens
+import kaist.iclab.mobiletracker.ui.components.RowDivider
 import kaist.iclab.mobiletracker.ui.theme.AppColors
 
+/**
+ * Language row (Figma "setting/Language"): blue number, language name, check mark when
+ * selected, divider below unless [showDivider] is false.
+ */
 @Composable
 fun LanguageItem(
     number: Int,
     languageName: String,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showDivider: Boolean = false
 ) {
     Row(
         modifier = modifier
-            .clickable { onClick() }
             .fillMaxWidth()
-            .padding(
-                horizontal = Styles.ITEM_HORIZONTAL_PADDING,
-                vertical = Styles.ITEM_VERTICAL_PADDING
-            ),
-        verticalAlignment = Alignment.CenterVertically
+            .clickable { onClick() }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(15.dp)
     ) {
-        // Number
         Text(
             text = number.toString(),
             color = AppColors.PrimaryColor,
-            fontSize = Styles.TEXT_FONT_SIZE,
+            fontSize = 15.sp,
+            lineHeight = 24.sp,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.width(Styles.NUMBER_WIDTH)
+            modifier = Modifier.width(24.dp)
         )
-        Spacer(Modifier.width(Styles.ICON_SPACER_WIDTH))
-
-        // Language name
         Text(
             text = languageName,
             color = AppColors.TextPrimary,
-            fontSize = Styles.TEXT_FONT_SIZE,
+            fontSize = 15.sp,
+            lineHeight = 24.sp,
             modifier = Modifier.weight(1f)
         )
-
-        // Checkmark icon if selected
         if (isSelected) {
             Icon(
                 imageVector = Icons.Filled.Check,
-                contentDescription = "Selected",
+                contentDescription = stringResource(R.string.settings_language_selected),
                 tint = AppColors.PrimaryColor,
-                modifier = Modifier.size(Styles.CHECKMARK_SIZE)
+                modifier = Modifier.size(DesignTokens.IconSize)
             )
         }
     }
+    if (showDivider) RowDivider()
 }

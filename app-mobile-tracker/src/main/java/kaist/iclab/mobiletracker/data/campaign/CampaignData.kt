@@ -11,7 +11,10 @@ data class CampaignData(
     val id: Int,
     val name: String,
     val description: String? = null,
-    val created_at: String? = null
+    val created_at: String? = null,
+    // Campaign period (ISO date or timestamp). Optional: shown on the Home card when present.
+    val start_date: String? = null,
+    val end_date: String? = null
 ) {
     /**
      * Get id as String for compatibility with UI components

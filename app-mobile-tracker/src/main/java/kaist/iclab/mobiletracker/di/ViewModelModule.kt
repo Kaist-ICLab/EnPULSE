@@ -25,7 +25,8 @@ val viewModelModule = module {
         HomeViewModel(
             homeRepository = get(),
             backgroundController = get(),
-            userProfileRepository = get()
+            userProfileRepository = get(),
+            campaignRepository = get<CampaignRepository>()
         )
     }
 
@@ -73,7 +74,10 @@ val viewModelModule = module {
     viewModel {
         OnboardingViewModel(
             campaignRepository = get<CampaignRepository>(),
-            userProfileRepository = get<UserProfileRepository>()
+            userProfileRepository = get<UserProfileRepository>(),
+            campaignSensorRepository = get(),
+            backgroundController = get(),
+            permissionManager = get<AndroidPermissionManager>()
         )
     }
 }

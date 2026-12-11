@@ -7,10 +7,10 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 /**
- * Unit tests for [HomeUiState] data class.
- * Verifies default values and copy semantics.
+ * Unit tests for [HomeUiState] and the campaign period helpers of the Home screen.
  */
 class HomeUiStateTest {
 
@@ -21,32 +21,13 @@ class HomeUiStateTest {
     }
 
     @Test
-    fun `default state has all sensor counts at zero`() {
+    fun `default state has no campaign info`() {
         val state = HomeUiState()
-        assertEquals(0, state.locationCount)
-        assertEquals(0, state.appUsageCount)
-        assertEquals(0, state.activityCount)
-        assertEquals(0, state.stepCount)
-        assertEquals(0, state.batteryCount)
-        assertEquals(0, state.screenCount)
-        assertEquals(0, state.connectivityCount)
-        assertEquals(0, state.bluetoothCount)
-        assertEquals(0, state.ambientLightCount)
-        assertEquals(0, state.appListChangeCount)
-        assertEquals(0, state.dataTrafficCount)
-        assertEquals(0, state.deviceModeCount)
-        assertEquals(0, state.mediaCount)
-        assertEquals(0, state.wifiScanCount)
-    }
-
-    @Test
-    fun `default state has all watch sensor counts at zero`() {
-        val state = HomeUiState()
-        assertEquals(0, state.watchHeartRateCount)
-        assertEquals(0, state.watchAccelerometerCount)
-        assertEquals(0, state.watchEDACount)
-        assertEquals(0, state.watchPPGCount)
-        assertEquals(0, state.watchSkinTemperatureCount)
+        assertNull(state.campaignName)
+        assertNull(state.campaignDescription)
+        assertNull(state.campaignStartDate)
+        assertNull(state.campaignEndDate)
+        assertNull(state.campaignProgress)
     }
 
     @Test
@@ -72,28 +53,48 @@ class HomeUiStateTest {
         val original = HomeUiState()
         val modified = original.copy(
             isTrackingActive = true,
-            locationCount = 42,
+            campaignName = "Pilot",
             userName = "Alice"
         )
         assertTrue(modified.isTrackingActive)
-        assertEquals(42, modified.locationCount)
+        assertEquals("Pilot", modified.campaignName)
         assertEquals("Alice", modified.userName)
         // Unchanged fields remain defaults
-        assertEquals(0, modified.batteryCount)
+        assertNull(modified.campaignProgress)
         assertEquals(WatchConnectionStatus.DISCONNECTED, modified.watchStatus)
     }
 
     @Test
     fun `equality works for identical states`() {
-        val a = HomeUiState(isTrackingActive = true, locationCount = 10)
-        val b = HomeUiState(isTrackingActive = true, locationCount = 10)
+        val a = HomeUiState(isTrackingActive = true, campaignName = "Pilot")
+        val b = HomeUiState(isTrackingActive = true, campaignName = "Pilot")
         assertEquals(a, b)
     }
 
     @Test
     fun `inequality for different states`() {
-        val a = HomeUiState(locationCount = 10)
-        val b = HomeUiState(locationCount = 20)
+        val a = HomeUiState(campaignName = "A")
+        val b = HomeUiState(campaignName = "B")
         assertNotEquals(a, b)
+    }
+
+    @Test
+    fun `parseCampaignDate accepts dates and timestamps`() {
+        assertEquals(LocalDate.of(2026, 11, 11), parseCampaignDate("2026-11-11"))
+        assertEquals(LocalDate.of(2026, 11, 11), parseCampaignDate("2026-11-11T09:00:00+09:00"))
+        assertNull(parseCampaignDate(null))
+        assertNull(parseCampaignDate(""))
+        assertNull(parseCampaignDate("not a date"))
+    }
+
+    @Test
+    fun `campaignProgress is the elapsed fraction clamped to 0 to 1`() {
+        val start = LocalDate.of(2026, 11, 1)
+        val end = LocalDate.of(2026, 11, 11)
+        assertEquals(0.5f, campaignProgress(start, end, LocalDate.of(2026, 11, 6))!!, 0.0001f)
+        assertEquals(0f, campaignProgress(start, end, LocalDate.of(2026, 10, 1))!!, 0.0001f)
+        assertEquals(1f, campaignProgress(start, end, LocalDate.of(2026, 12, 1))!!, 0.0001f)
+        assertNull(campaignProgress(null, end, start))
+        assertNull(campaignProgress(start, null, start))
     }
 }
