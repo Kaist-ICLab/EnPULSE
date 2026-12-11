@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Strings added with the Figma overhaul of the Settings / Account / Auto sync / Server connection screens. -->
-<resources>
-    <string name="sync_section_phone_to_server">스마트폰에서 서버로 동기화</string>
-    <string name="campaign_settings_current_title">현재 캠페인</string>
-    <string name="campaign_settings_active_sensors_title">활성 센서</string>
-    <string name="campaign_settings_no_active_sensors">가져온 활성 센서가 없습니다.</string>
-</resources>

@@ -34,15 +34,6 @@ object AppColors {
     // Permission status colors
     val ErrorColor = Color(0xFFDC2626) // Red color for error/denied states
 
-    // Status chip colors (Figma: status/running-*, status/stopped-*)
-    val StatusRunningBackground = Color(0xFFE6F4EA)
-    val StatusRunningText = Color(0xFF137333)
-    val StatusStoppedBackground = Color(0xFFFCE8E8)
-    val StatusStoppedText = ErrorColor
-
-    // Text on outlined (secondary) buttons
-    val TextOnOutlined = Color(0xFF49454F)
-
     // Settings Icon Colors
     val IconAccount = Color(0xFF2196F3) // Blue
     val IconSync = Color(0xFF4CAF50)    // Green

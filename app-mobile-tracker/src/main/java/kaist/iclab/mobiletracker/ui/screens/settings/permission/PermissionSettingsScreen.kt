@@ -1,13 +1,20 @@
 package kaist.iclab.mobiletracker.ui.screens.settings.permission
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -15,17 +22,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import kaist.iclab.mobiletracker.R
-import kaist.iclab.mobiletracker.ui.components.AppHeader
-import kaist.iclab.mobiletracker.ui.components.DesignTokens
-import kaist.iclab.mobiletracker.ui.components.MenuCard
-import kaist.iclab.mobiletracker.ui.components.ScreenDescription
 import kaist.iclab.mobiletracker.ui.components.popup.DialogButtonConfig
 import kaist.iclab.mobiletracker.ui.components.popup.PopupDialog
 import kaist.iclab.mobiletracker.ui.theme.AppColors
@@ -75,59 +80,110 @@ fun PermissionSettingsScreen(
         }
     }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(AppColors.Background)
     ) {
-        AppHeader(
-            title = stringResource(R.string.menu_permission),
-            onBack = { navController.popBackStack() }
-        )
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Header with back button and title
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(Styles.HEADER_HEIGHT)
+                    .padding(horizontal = Styles.HEADER_HORIZONTAL_PADDING),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { navController.popBackStack() }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back"
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.menu_permission),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = Styles.TITLE_FONT_SIZE
+                )
+            }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = DesignTokens.ScreenPadding)
-                .padding(bottom = DesignTokens.ScreenPadding)
-        ) {
-            ScreenDescription(text = stringResource(R.string.permission_screen_description))
-            Spacer(Modifier.height(4.dp))
+            // Description text
+            Text(
+                text = stringResource(R.string.permission_screen_description),
+                color = AppColors.TextSecondary,
+                fontSize = Styles.SCREEN_DESCRIPTION_FONT_SIZE,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = Styles.SCREEN_DESCRIPTION_HORIZONTAL_PADDING,
+                        end = Styles.SCREEN_DESCRIPTION_HORIZONTAL_PADDING,
+                        bottom = Styles.SCREEN_DESCRIPTION_BOTTOM_PADDING
+                    )
+            )
 
-            MenuCard {
-                permissions.forEachIndexed { index, permission ->
-                    val permissionAggregatedState =
-                        permission.getPermissionState(permissionStateMap)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = Styles.CARD_CONTAINER_HORIZONTAL_PADDING)
+                    .padding(bottom = Styles.SETTING_CONTAINER_BOTTOM_PADDING)
+                    .clip(Styles.CONTAINER_SHAPE)
+                    .background(AppColors.White)
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    itemsIndexed(
+                        items = permissions,
+                        key = { _, permission -> permission.name }
+                    ) { index, permission ->
+                        val isLast = index == permissions.size - 1
+                        val permissionAggregatedState =
+                            permission.getPermissionState(permissionStateMap)
 
-                    PermissionCard(
-                        permission = permission,
-                        permissionState = permissionAggregatedState,
-                        showDivider = index < permissions.lastIndex,
-                        onRequest = {
-                            if (permissionAggregatedState == PermissionState.UNSUPPORTED) {
-                                // Nothing to grant on this device, so no instructions or request.
-                                AppToast.show(context, R.string.permission_unsupported_toast)
-                            } else if (isCollecting) {
-                                // Show toast if trying to change permission while collecting
-                                AppToast.show(context, R.string.turn_off_data_collection_first)
-                            } else {
-                                // Allow permission request if not collecting
-                                // The instructions are for the grant screen; a missing app goes to the Play Store first.
-                                if (permission.instructionResId != null &&
-                                    permissionAggregatedState != PermissionState.GRANTED &&
-                                    permissionAggregatedState != PermissionState.APP_NOT_INSTALLED
-                                ) {
-                                    pendingPermissionForInstruction = permission
+                        PermissionCard(
+                            permission = permission,
+                            permissionState = permissionAggregatedState,
+                            onRequest = {
+                                if (permissionAggregatedState == PermissionState.UNSUPPORTED) {
+                                    // Nothing to grant on this device, so no instructions or request.
+                                    AppToast.show(context, R.string.permission_unsupported_toast)
+                                } else if (isCollecting) {
+                                    // Show toast if trying to change permission while collecting
+                                    AppToast.show(context, R.string.turn_off_data_collection_first)
                                 } else {
-                                    handlePermissionRequest(
-                                        permission,
-                                        permissionAggregatedState
-                                    )
+                                    // Allow permission request if not collecting
+                                    // The instructions are for the grant screen; a missing app goes to the Play Store first.
+                                    if (permission.instructionResId != null &&
+                                        permissionAggregatedState != PermissionState.GRANTED &&
+                                        permissionAggregatedState != PermissionState.APP_NOT_INSTALLED
+                                    ) {
+                                        pendingPermissionForInstruction = permission
+                                    } else {
+                                        handlePermissionRequest(
+                                            permission,
+                                            permissionAggregatedState
+                                        )
+                                    }
                                 }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        // Add horizontal divider between cards (not after the last one)
+                        if (!isLast) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                HorizontalDivider(
+                                    color = AppColors.BorderDark,
+                                    thickness = 0.dp,
+                                    modifier = Modifier.fillMaxWidth(Styles.DIVIDER_WIDTH_RATIO)
+                                )
                             }
                         }
-                    )
+                    }
                 }
             }
         }
@@ -140,7 +196,7 @@ fun PermissionSettingsScreen(
                 Text(
                     text = stringResource(permission.instructionResId!!),
                     color = AppColors.TextSecondary,
-                    fontSize = 14.sp
+                    fontSize = Styles.SCREEN_DESCRIPTION_FONT_SIZE
                 )
             },
             primaryButton = DialogButtonConfig(

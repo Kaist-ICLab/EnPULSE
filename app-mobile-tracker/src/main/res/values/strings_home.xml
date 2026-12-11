@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Home screen strings added with the Figma UI overhaul. -->
-<resources>
-    <string name="home_campaign_fallback">My campaign</string>
-    <string name="home_stop_collection">Stop Data Collection</string>
-    <string name="home_section_devices">Nearby devices</string>
-    <string name="home_no_watch_paired">No watch paired</string>
-    <string name="home_section_web_apps">Web apps</string>
-</resources>

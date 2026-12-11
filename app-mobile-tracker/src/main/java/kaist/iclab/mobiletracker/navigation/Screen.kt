@@ -12,8 +12,7 @@ sealed class Screen(val route: String) {
     // Main tabs
     object Home : Screen("home")
     object Data : Screen("data")
-    object Sync : Screen("sync")
-    object Devices : Screen("devices")
+    object WebApps : Screen("web_apps")
     object Setting : Screen("setting")
 
     // Settings sub-screens

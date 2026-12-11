@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Strings added with the Figma UI overhaul. -->
-<resources>
-    <string name="nav_sync">Sync</string>
-    <string name="nav_devices">Devices</string>
-    <string name="back">Back</string>
-    <string name="coming_soon">This screen is coming soon.</string>
-</resources>

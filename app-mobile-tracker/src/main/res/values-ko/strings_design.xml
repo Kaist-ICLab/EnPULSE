@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Strings added with the Figma UI overhaul. -->
-<resources>
-    <string name="nav_sync">동기화</string>
-    <string name="nav_devices">기기</string>
-    <string name="back">뒤로</string>
-    <string name="coming_soon">준비 중인 화면입니다.</string>
-</resources>

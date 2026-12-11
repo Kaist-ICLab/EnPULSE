@@ -16,12 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.integerResource
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import kaist.iclab.mobiletracker.R
-import kaist.iclab.mobiletracker.ui.components.ComingSoonScreen
 import kaist.iclab.mobiletracker.ui.components.ServerUnreachableDialog
 import kaist.iclab.mobiletracker.ui.screens.data.DataScreen
 import kaist.iclab.mobiletracker.ui.screens.home.HomeScreen
@@ -38,6 +35,7 @@ import kaist.iclab.mobiletracker.ui.screens.settings.permission.PermissionSettin
 import kaist.iclab.mobiletracker.ui.screens.settings.sensor.PhoneSensorConfigSettingsScreen
 import kaist.iclab.mobiletracker.ui.screens.settings.server.ServerConnectionScreen
 import kaist.iclab.mobiletracker.ui.screens.settings.sync.ServerSyncSettingsScreen
+import kaist.iclab.mobiletracker.ui.screens.webapp.WebAppsScreen
 import kaist.iclab.mobiletracker.utils.AppToast
 import kaist.iclab.mobiletracker.viewmodels.auth.AuthUiEvent
 import kaist.iclab.mobiletracker.viewmodels.auth.AuthViewModel
@@ -126,14 +124,18 @@ fun NavGraph(
             // Check if user needs onboarding (show when HAS NO campaign)
             val needsOnboarding = profile.campaignId == null
 
-            // Joining a campaign sets the profile's campaign midway through onboarding; the
-            // onboarding screen leaves for Home itself once its permission and sync steps are done.
             when (currentRoute) {
                 // Just signed in, or just replaced the initial password
                 Screen.Login.route, Screen.ChangePassword.route -> {
                     val target = if (needsOnboarding) Screen.Onboarding else Screen.Home
                     navController.navigate(target.route) {
                         popUpTo(0) { inclusive = true }
+                    }
+                }
+                // User completed onboarding (on Onboarding screen and now doesn't need it)
+                Screen.Onboarding.route -> if (!needsOnboarding) {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Onboarding.route) { inclusive = true }
                     }
                 }
             }
@@ -209,10 +211,7 @@ fun NavGraph(
         composable(route = Screen.Onboarding.route) {
             OnboardingScreen(
                 onOnboardingComplete = {
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Onboarding.route) { inclusive = true }
-                        launchSingleTop = true
-                    }
+                    // Navigation is handled by LaunchedEffect observing userProfile
                 },
                 onLogout = {
                     authViewModel.logout()
@@ -235,18 +234,11 @@ fun NavGraph(
             DataScreen(navController = navController)
         }
 
-        composable(route = Screen.Sync.route) {
+        composable(route = Screen.WebApps.route) {
             BackHandler {
                 activity?.finish()
             }
-            ComingSoonScreen(title = stringResource(R.string.nav_sync))
-        }
-
-        composable(route = Screen.Devices.route) {
-            BackHandler {
-                activity?.finish()
-            }
-            ComingSoonScreen(title = stringResource(R.string.nav_devices))
+            WebAppsScreen()
         }
 
         composable(route = Screen.Setting.route) {

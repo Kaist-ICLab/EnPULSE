@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Strings added with the Figma overhaul of the Permission / Sensor / Language / About screens. -->
-<resources>
-    <string name="settings_sensor_section_phone">Smartphone</string>
-    <string name="settings_sensor_section_watch">Smartwatch</string>
-    <string name="settings_language_selected">Selected</string>
-</resources>

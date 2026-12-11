@@ -13,11 +13,9 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.samsung.android.sdk.health.data.request.DataTypes
 import kaist.iclab.mobiletracker.R
-import kaist.iclab.mobiletracker.ui.theme.AppColors
 import kaist.iclab.tracker.permission.PermissionState
 
 /**
@@ -139,21 +137,6 @@ fun getPermissionStatusText(context: Context, permissionState: PermissionState):
         PermissionState.NOT_REQUESTED -> context.getString(R.string.permission_status_waiting)
         PermissionState.GRANTED -> context.getString(R.string.permission_status_granted)
         PermissionState.RATIONALE_REQUIRED -> context.getString(R.string.permission_status_not_fully_granted)
-    }
-}
-
-/**
- * Gets the status text color for a permission state: blue when granted, dark when not yet
- * requested, red otherwise.
- */
-fun getPermissionStatusColor(permissionState: PermissionState): Color {
-    return when (permissionState) {
-        PermissionState.GRANTED -> AppColors.PrimaryColor
-        PermissionState.NOT_REQUESTED -> AppColors.TextPrimary
-        PermissionState.PERMANENTLY_DENIED,
-        PermissionState.UNSUPPORTED,
-        PermissionState.APP_NOT_INSTALLED,
-        PermissionState.RATIONALE_REQUIRED -> AppColors.ErrorColor
     }
 }
 

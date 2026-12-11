@@ -5,6 +5,12 @@ import io.objectbox.BoxStore
 import io.objectbox.Property
 import io.objectbox.query.QueryBuilder
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flowOn
 
 /**
  * How a [SensorStore] resolves incoming rows that may already exist, so `insert`/`insertBatch`
@@ -259,4 +265,15 @@ open class SensorStore<T : BaseEntity>(
             cacheInitialized = true
         }
     }
+
+    /**
+     * Emits the count of records at/after [afterTimestamp] and re-emits whenever this entity's data
+     * changes. Replaces the per-DAO `getDaily<X>Count(): Flow<Int>` Room queries.
+     */
+    fun countAfterFlow(afterTimestamp: Long, deviceType: Int? = null): Flow<Int> = callbackFlow {
+        fun current(): Int = countAfter(afterTimestamp, deviceType).toInt()
+        trySend(current())
+        val subscription = boxStore.subscribe(entityClass).observer { _ -> trySend(current()) }
+        awaitClose { subscription.cancel() }
+    }.flowOn(Dispatchers.IO).conflate()
 }

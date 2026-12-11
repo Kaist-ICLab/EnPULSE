@@ -1,41 +1,128 @@
 package kaist.iclab.mobiletracker.ui.screens.settings.permission
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import kaist.iclab.mobiletracker.ui.components.IconMenuRow
+import androidx.compose.ui.unit.dp
 import kaist.iclab.mobiletracker.ui.theme.AppColors
 import kaist.iclab.tracker.permission.Permission
 import kaist.iclab.tracker.permission.PermissionState
 
-/**
- * One permission row (Figma "setting/Icon Menu"): tinted icon, name, colored status,
- * description and a chevron. Unsupported rows stay clickable so the caller can explain why
- * nothing happens.
- *
- * @param showDivider draws the row divider below, for every row but the last in a card.
- */
 @Composable
 fun PermissionCard(
     modifier: Modifier = Modifier,
     permission: Permission,
     permissionState: PermissionState,
+    onRequest: () -> Unit
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = AppColors.Transparent),
+        shape = Styles.CARD_SHAPE
+    ) {
+        PermissionRow(
+            permission = permission,
+            permissionState = permissionState,
+            onRequest = onRequest
+        )
+    }
+}
+
+@Composable
+private fun PermissionRow(
+    permission: Permission,
+    permissionState: PermissionState,
     onRequest: () -> Unit,
-    showDivider: Boolean = false
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    // Name, description and icon come from the first permission ID of the group.
-    val permissionId = permission.ids.first()
+    // Use localized name from first permission ID for UI
+    val localizedPermissionName = getPermissionName(context, permission.ids.first())
+    // Get localized description from first permission ID
+    val permissionDescription = getPermissionDescription(context, permission.ids.first())
+    // Get icon from first permission ID
+    val permissionIcon = getPermissionIcon(permission.ids.first())
 
-    IconMenuRow(
-        title = getPermissionName(context, permissionId),
-        icon = getPermissionIcon(permissionId),
-        iconTint = AppColors.getPermissionColor(permission.name),
-        modifier = modifier,
-        status = getPermissionStatusText(context, permissionState),
-        statusColor = getPermissionStatusColor(permissionState),
-        description = getPermissionDescription(context, permissionId).ifEmpty { null },
-        showDivider = showDivider,
-        onClick = onRequest
-    )
+    // Status text and color
+    val statusText = getPermissionStatusText(context, permissionState)
+    val statusColor = when (permissionState) {
+        PermissionState.PERMANENTLY_DENIED -> AppColors.ErrorColor
+        PermissionState.UNSUPPORTED -> AppColors.ErrorColor
+        PermissionState.APP_NOT_INSTALLED -> AppColors.ErrorColor
+        PermissionState.NOT_REQUESTED -> AppColors.TextPrimary
+        PermissionState.GRANTED -> AppColors.PrimaryColor
+        PermissionState.RATIONALE_REQUIRED -> AppColors.ErrorColor
+    }
+
+    // Unsupported rows stay clickable so the screen can explain why nothing happens.
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable { onRequest() }
+            .padding(
+                horizontal = Styles.CARD_HORIZONTAL_PADDING,
+                vertical = Styles.CARD_VERTICAL_PADDING
+            )
+    ) {
+        Icon(
+            imageVector = permissionIcon,
+            contentDescription = localizedPermissionName,
+            modifier = Modifier.size(Styles.ICON_SIZE),
+            tint = AppColors.getPermissionColor(permission.name)
+        )
+        Spacer(Modifier.width(Styles.ICON_SPACER_WIDTH))
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
+                text = localizedPermissionName,
+                color = AppColors.TextPrimary,
+                fontSize = Styles.TEXT_FONT_SIZE,
+                lineHeight = Styles.TEXT_LINE_HEIGHT,
+                modifier = Modifier.padding(top = Styles.TEXT_TOP_PADDING)
+            )
+            Text(
+                text = statusText,
+                color = statusColor,
+                fontSize = Styles.STATUS_TEXT_FONT_SIZE,
+                lineHeight = Styles.STATUS_TEXT_LINE_HEIGHT,
+                modifier = Modifier.padding(top = Styles.STATUS_TOP_PADDING)
+            )
+            Text(
+                text = permissionDescription,
+                color = AppColors.TextSecondary,
+                fontSize = Styles.CARD_DESCRIPTION_FONT_SIZE,
+                lineHeight = Styles.CARD_DESCRIPTION_LINE_HEIGHT,
+                modifier = Modifier
+                    .padding(
+                        top = Styles.CARD_DESCRIPTION_TOP_PADDING,
+                        bottom = Styles.CARD_DESCRIPTION_BOTTOM_PADDING
+                    )
+            )
+        }
+        Spacer(Modifier.width(Styles.SPACER_WIDTH))
+        Icon(
+            imageVector = Icons.Filled.ChevronRight,
+            contentDescription = null,
+            tint = AppColors.TextSecondary,
+            modifier = Modifier.size(24.dp)
+        )
+    }
 }
+

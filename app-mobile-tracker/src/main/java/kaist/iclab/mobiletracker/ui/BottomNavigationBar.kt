@@ -3,14 +3,12 @@ package kaist.iclab.mobiletracker.ui
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
@@ -32,7 +30,7 @@ import kaist.iclab.mobiletracker.navigation.Screen
 import kaist.iclab.mobiletracker.ui.theme.AppColors
 
 /**
- * Bottom navigation bar with five tabs: Data, Sync, Home, Devices, and Settings
+ * Bottom navigation bar with four tabs: Data, Home, Web Apps, and Settings
  * Following Android official documentation: https://developer.android.com/develop/ui/compose/components/navigation-bar
  */
 @Composable
@@ -49,22 +47,16 @@ fun BottomNavigationBar(
             Icons.Filled.Info
         ),
         Destination(
-            Screen.Sync.route,
-            stringResource(R.string.nav_sync),
-            Icons.Outlined.CloudSync,
-            Icons.Filled.CloudSync
-        ),
-        Destination(
             Screen.Home.route,
             stringResource(R.string.nav_home),
             Icons.Outlined.Home,
             Icons.Filled.Home
         ),
         Destination(
-            Screen.Devices.route,
-            stringResource(R.string.nav_devices),
-            Icons.Outlined.Watch,
-            Icons.Filled.Watch
+            Screen.WebApps.route,
+            stringResource(R.string.nav_web_apps),
+            Icons.Outlined.Public,
+            Icons.Filled.Public
         ),
         Destination(
             Screen.Setting.route,
@@ -85,10 +77,7 @@ fun BottomNavigationBar(
         Screen.Permission.route to Screen.Setting.route,
         Screen.PhoneSensor.route to Screen.Setting.route,
         Screen.ServerSync.route to Screen.Setting.route,
-        Screen.ServerConnection.route to Screen.Setting.route,
-        Screen.Campaign.route to Screen.Setting.route,
-        Screen.About.route to Screen.Setting.route,
-        Screen.SensorDetail.route to Screen.Data.route
+        Screen.About.route to Screen.Setting.route
     )
 
     // Determine which tab should be highlighted

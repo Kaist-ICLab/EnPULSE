@@ -1,30 +1,36 @@
 package kaist.iclab.mobiletracker.ui.screens.login
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Login and change-password style constants (Figma "Login" 14:1017, "비밀번호 변경" 21:1328).
+ * Login screen style constants
  */
 object Styles {
-    // Settings menu button at the top-right corner
-    val SETTINGS_BUTTON_PADDING = 16.dp
+    // Language dropdown
+    val LANGUAGE_DROPDOWN_PADDING = 16.dp
+    val LANGUAGE_TEXT_FONT_SIZE = 14.sp
+    val LANGUAGE_ICON_SIZE = 20.dp
+    val LANGUAGE_ROW_SPACING = 4.dp
 
     // Main content
     val CONTENT_PADDING = 32.dp
     val CONTENT_SPACING = 32.dp
-    val FORM_FIELD_SPACING = 12.dp
 
     // Logo and title
     val LOGO_SIZE = 56.dp
     val LOGO_TITLE_SPACING = 16.dp
     val TITLE_FONT_SIZE = 24.sp
-    val TITLE_LINE_HEIGHT = 32.sp
 
-    // Body text (descriptions, errors, text buttons)
-    val BODY_FONT_SIZE = 14.sp
-    val BODY_LINE_HEIGHT = 24.sp
+    // Sign in button
+    val BUTTON_HEIGHT = 56.dp
+    val BUTTON_CORNER_RADIUS = 8.dp
+    val BUTTON_TEXT_FONT_SIZE = 16.sp
+    val BUTTON_SHAPE = RoundedCornerShape(BUTTON_CORNER_RADIUS)
 
-    // The change-password button is taller than the login one in the design.
-    val CHANGE_PASSWORD_BUTTON_HEIGHT = 56.dp
+    // Email/password form
+    val FORM_FIELD_SPACING = 12.dp
+    val FORM_LABEL_FONT_SIZE = 14.sp
 }
+

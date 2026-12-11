@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Strings added with the Figma overhaul of the Settings / Account / Auto sync / Server connection screens. -->
-<resources>
-    <string name="sync_section_phone_to_server">Phone to server sync</string>
-    <string name="campaign_settings_current_title">Current campaign</string>
-    <string name="campaign_settings_active_sensors_title">Active sensors</string>
-    <string name="campaign_settings_no_active_sensors">No active sensors fetched.</string>
-</resources>

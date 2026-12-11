@@ -1,24 +1,30 @@
 package kaist.iclab.mobiletracker.ui.screens.settings.account
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,19 +36,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import kaist.iclab.mobiletracker.R
 import kaist.iclab.mobiletracker.navigation.Screen
-import kaist.iclab.mobiletracker.ui.components.AppHeader
-import kaist.iclab.mobiletracker.ui.components.IconMenuRow
-import kaist.iclab.mobiletracker.ui.components.RowChevron
 import kaist.iclab.mobiletracker.ui.components.logout.LogoutDialog
 import kaist.iclab.mobiletracker.ui.components.popup.DialogButtonConfig
 import kaist.iclab.mobiletracker.ui.components.popup.PopupDialog
@@ -52,13 +55,11 @@ import kaist.iclab.mobiletracker.viewmodels.auth.AuthViewModel
 import kaist.iclab.mobiletracker.viewmodels.settings.AccountSettingsUiEvent
 import kaist.iclab.mobiletracker.viewmodels.settings.AccountSettingsViewModel
 import org.koin.androidx.compose.koinViewModel
-
-/** Corner radius of the campaign card (Figma "Campaign Card"). */
-private val CampaignCardShape = RoundedCornerShape(20.dp)
+import kaist.iclab.mobiletracker.ui.screens.settings.Styles as SettingsStyles
 
 /**
- * Account and campaign screen (Figma "계정"): user name, sign-out pill, email row, then a card
- * with the joined campaign and the reload-config action.
+ * Account settings screen
+ * Displays user information similar to About phone screen
  */
 @Composable
 fun AccountSettingsScreen(
@@ -109,8 +110,8 @@ fun AccountSettingsScreen(
                 Text(
                     text = stringResource(R.string.reload_config_dialog_message),
                     fontSize = 14.sp,
-                    color = AppColors.NavigationBarUnselected,
-                    textAlign = TextAlign.Start
+                    color = Color(0xFF6B7280),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start
                 )
             },
             primaryButton = DialogButtonConfig(
@@ -131,130 +132,141 @@ fun AccountSettingsScreen(
         )
     }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(AppColors.Background)
     ) {
-        AppHeader(
-            title = stringResource(R.string.menu_account),
-            onBack = { navController.popBackStack() }
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(top = 32.dp, bottom = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = userState.user?.name ?: stringResource(R.string.unknown),
-                fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
-                lineHeight = 32.sp,
-                color = AppColors.TextPrimary
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Sign-out pill (Figma "Sign Out Button")
-            Button(
-                onClick = {
-                    // If user skipped login (not logged in and no user), just navigate to login
-                    if (!userState.isLoggedIn && userState.user == null) {
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(0) { inclusive = true }
-                        }
-                    } else if (isDataCollectionRunning) {
-                        AppToast.show(context, R.string.turn_off_data_collection_first)
-                    } else {
-                        showLogoutDialog = true
-                    }
-                },
-                modifier = Modifier
-                    .height(40.dp)
-                    .widthIn(min = 108.dp),
-                shape = RoundedCornerShape(20.dp),
-                contentPadding = PaddingValues(horizontal = 24.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AppColors.BorderLight,
-                    contentColor = AppColors.TextPrimary
-                )
-            ) {
-                Text(
-                    text = stringResource(R.string.sign_out),
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // User information
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(0.9f)
-                    .padding(horizontal = 16.dp)
-            ) {
-                InfoRow(
-                    label = stringResource(R.string.email_label),
-                    value = userState.user?.email ?: stringResource(R.string.no_email)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Campaign card
-            Column(
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Header with back button and title
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp)
-                    .clip(CampaignCardShape)
-                    .background(AppColors.White)
+                    .height(Styles.HEADER_HEIGHT)
+                    .padding(horizontal = Styles.HEADER_HORIZONTAL_PADDING),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Read-only summary: participants can't switch or leave their campaign in the
-                // app, but can open the campaign details (active sensors).
-                val hasCampaign = selectedCampaignName != null
-                IconMenuRow(
-                    title = stringResource(R.string.menu_campaign),
-                    icon = Icons.AutoMirrored.Filled.Assignment,
-                    iconTint = AppColors.PrimaryColor,
-                    status = selectedCampaignName
-                        ?: stringResource(R.string.campaign_no_campaign_joined),
-                    statusColor = if (hasCampaign) AppColors.PrimaryColor else AppColors.TextSecondary,
-                    showDivider = hasCampaign,
-                    onClick = if (hasCampaign) {
-                        { navController.navigate(Screen.Campaign.route) }
-                    } else null,
-                    trailing = { if (hasCampaign) RowChevron() }
-                )
-
-                if (hasCampaign) {
-                    val reloadEnabled = !isDataCollectionRunning && !isReloadingConfig
-                    IconMenuRow(
-                        title = stringResource(R.string.menu_reload_config),
-                        icon = Icons.Filled.Refresh,
-                        iconTint = AppColors.PrimaryColor,
-                        description = stringResource(R.string.menu_reload_config_desc),
-                        showDivider = false,
-                        modifier = Modifier.alpha(if (reloadEnabled) 1f else 0.6f),
-                        onClick = {
-                            if (isDataCollectionRunning) {
-                                AppToast.show(context, R.string.turn_off_data_collection_first)
-                            } else {
-                                showReloadDialog = true
-                            }
-                        },
-                        trailing = { if (reloadEnabled) RowChevron() }
+                IconButton(onClick = { navController.popBackStack() }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back"
                     )
+                }
+                Text(
+                    text = stringResource(R.string.menu_account),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = Styles.TITLE_FONT_SIZE
+                )
+            }
+
+            // Main content
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = Styles.CONTENT_TOP_PADDING),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // User name
+                Text(
+                    text = userState.user?.name ?: stringResource(R.string.unknown),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = Styles.NAME_FONT_SIZE,
+                    color = AppColors.TextPrimary
+                )
+                Spacer(modifier = Modifier.height(Styles.BUTTON_TOP_PADDING))
+
+                // Sign out button (replaces Rename button)
+                Button(
+                    onClick = {
+                        // If user skipped login (not logged in and no user), just navigate to login
+                        if (!userState.isLoggedIn && userState.user == null) {
+                            navController.navigate(Screen.Login.route) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        } else if (isDataCollectionRunning) {
+                            AppToast.show(context, R.string.turn_off_data_collection_first)
+                        } else {
+                            // Otherwise show logout dialog
+                            showLogoutDialog = true
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth(Styles.BUTTON_WIDTH_RATIO),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AppColors.BorderLight,
+                        contentColor = AppColors.TextPrimary
+                    ),
+                    shape = RoundedCornerShape(Styles.BUTTON_CORNER_RADIUS)
+                ) {
+                    Text(
+                        text = stringResource(R.string.sign_out),
+                        fontSize = Styles.BUTTON_TEXT_FONT_SIZE
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(Styles.INFO_TOP_PADDING))
+
+                // User information list
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth(Styles.INFO_CARD_WIDTH_RATIO)
+                        .padding(horizontal = Styles.INFO_CARD_PADDING)
+                ) {
+                    // Email row
+                    InfoRow(
+                        label = stringResource(R.string.email_label),
+                        value = userState.user?.email ?: stringResource(R.string.no_email)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(Styles.INFO_TOP_PADDING))
+
+                // Campaign menu card
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SettingsStyles.CARD_CONTAINER_HORIZONTAL_PADDING),
+                    colors = CardDefaults.cardColors(containerColor = AppColors.White),
+                    shape = SettingsStyles.CARD_SHAPE
+                ) {
+                    // Read-only: participants can't switch or leave their campaign in the app.
+                    CampaignMenuItem(
+                        title = stringResource(R.string.menu_campaign),
+                        description = selectedCampaignName
+                            ?: stringResource(R.string.campaign_no_campaign_joined),
+                        hasSelectedExperiment = selectedCampaignName != null,
+                        isEnabled = true,
+                        onClick = null
+                    )
+
+                    // Reload Config Menu Item
+                    if (selectedCampaignName != null) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            thickness = 0.5.dp,
+                            color = AppColors.BorderLight
+                        )
+                        CampaignMenuItem(
+                            title = stringResource(R.string.menu_reload_config),
+                            description = stringResource(R.string.menu_reload_config_desc),
+                            icon = Icons.Filled.Refresh,
+                            hasSelectedExperiment = false,
+                            isEnabled = !isDataCollectionRunning && !isReloadingConfig,
+                            onClick = {
+                                if (isDataCollectionRunning) {
+                                    AppToast.show(context, R.string.turn_off_data_collection_first)
+                                } else {
+                                    showReloadDialog = true
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/** Figma "Info Row": 14sp gray label and 14sp value on one line, 12dp vertical padding. */
 @Composable
 private fun InfoRow(
     label: String,
@@ -264,20 +276,77 @@ private fun InfoRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+            .padding(vertical = Styles.INFO_ROW_VERTICAL_PADDING),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
     ) {
         Text(
             text = label,
-            fontSize = 14.sp,
-            lineHeight = 24.sp,
+            fontSize = Styles.INFO_LABEL_FONT_SIZE,
             color = AppColors.TextSecondary
         )
         Text(
             text = value,
-            fontSize = 14.sp,
-            lineHeight = 24.sp,
+            fontSize = Styles.INFO_VALUE_FONT_SIZE,
             color = AppColors.TextPrimary
         )
+    }
+}
+
+@Composable
+private fun CampaignMenuItem(
+    title: String,
+    description: String,
+    hasSelectedExperiment: Boolean,
+    isEnabled: Boolean,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    icon: ImageVector = Icons.AutoMirrored.Filled.Assignment,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .alpha(if (isEnabled) 1f else 0.6f)
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .padding(
+                horizontal = SettingsStyles.MENU_ITEM_HORIZONTAL_PADDING,
+                vertical = 4.dp
+            ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = AppColors.PrimaryColor,
+            modifier = Modifier.size(SettingsStyles.ICON_SIZE)
+        )
+        Spacer(Modifier.width(SettingsStyles.ICON_SPACER_WIDTH))
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
+                text = title,
+                color = AppColors.TextPrimary,
+                fontSize = SettingsStyles.TEXT_FONT_SIZE,
+                lineHeight = SettingsStyles.TEXT_LINE_HEIGHT,
+                modifier = Modifier.padding(top = SettingsStyles.TEXT_TOP_PADDING)
+            )
+            Text(
+                text = description,
+                color = if (hasSelectedExperiment) AppColors.PrimaryColor else AppColors.TextSecondary,
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                modifier = Modifier.padding(
+                    top = 4.dp,
+                    bottom = 3.dp
+                )
+            )
+        }
+        if (isEnabled && onClick != null) {
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = AppColors.TextSecondary
+            )
+        }
     }
 }
