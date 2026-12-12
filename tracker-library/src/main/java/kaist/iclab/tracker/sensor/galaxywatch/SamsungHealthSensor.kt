@@ -189,10 +189,26 @@ abstract class SamsungHealthSensor<C : SensorConfig, E : SensorEntity, D>(
 
         supervisionJob = connectionScope.launch {
             var lastFlushAt = SystemClock.elapsedRealtime()
+            var lastTickAt = lastFlushAt
             while (isActive) {
                 delay(SUPERVISION_TICK_MS)
-                if (!samsungHealthSensorInitializer.connectionStateFlow.value) continue
                 val now = SystemClock.elapsedRealtime()
+                val sinceLastTick = now - lastTickAt
+                lastTickAt = now
+                if (!samsungHealthSensorInitializer.connectionStateFlow.value) continue
+
+                // A tick that comes far too late means this process was frozen (e.g. by Samsung's
+                // Freecess) or asleep, so the silence was ours, not the tracker's. Right after an
+                // unfreeze the SDK is still delivering the backlog it held; registering again now
+                // would stop the tracker and throw that backlog away. Ask for the data instead and
+                // give the tracker a full timeout from now.
+                if (sinceLastTick > SUPERVISION_TICK_MS * 3) {
+                    Log.i(name, "Resumed after ${sinceLastTick / 1000}s without running; flushing $name")
+                    lastDataAt = now
+                    flush()
+                    lastFlushAt = now
+                    continue
+                }
 
                 if (silenceTimeoutMs != null && now - lastDataAt >= silenceTimeoutMs) {
                     Log.w(name, "No $name data for ${(now - lastDataAt) / 1000}s; registering the listener again")
