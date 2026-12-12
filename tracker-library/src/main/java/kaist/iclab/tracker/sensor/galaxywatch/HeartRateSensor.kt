@@ -29,7 +29,13 @@ class HeartRateSensor(
     titleResId = R.string.sensor_heart_rate,
     descriptionResId = R.string.sensor_desc_heart_rate,
     icon = Icons.Default.FavoriteBorder,
-    trackerType = HealthTrackerType.HEART_RATE_CONTINUOUS
+    trackerType = HealthTrackerType.HEART_RATE_CONTINUOUS,
+    // A 600-point screen-off batch is ~1 MB and can exceed the binder limit, after which the SDK
+    // silently stops the tracker. A 1-minute flush keeps batches around 60 points (~100 KB).
+    flushIntervalMs = 60_000L,
+    // With a flush every minute, HR data arrives at least that often. Three minutes of silence
+    // means the tracker was dropped.
+    silenceTimeoutMs = 180_000L,
 ) {
     override val id: String = "HeartRate"
     override val permissions = listOfNotNull(

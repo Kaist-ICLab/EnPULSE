@@ -1,5 +1,6 @@
 package kaist.iclab.tracker.sensor.galaxywatch
 
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.samsung.android.service.health.tracking.HealthTracker
@@ -18,6 +19,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
@@ -51,6 +54,20 @@ abstract class SamsungHealthSensor<C : SensorConfig, E : SensorEntity, D>(
      * the tracker turns out to be unsupported.
      */
     private val unavailableMessage: String? = null,
+    /**
+     * When non-null, [flush] is requested this often (ms) while the sensor runs. With the screen
+     * off, the watch's sensor hub batches some trackers' data and delivers it all at once. For
+     * HEART_RATE_CONTINUOUS a batch grows to 600 points (~1 MB), which can exceed the binder
+     * limit of the app process. The SDK then drops the delivery, unsets our listener and stops
+     * the tracker, without calling onError. Flushing often keeps every batch small.
+     */
+    private val flushIntervalMs: Long? = null,
+    /**
+     * When non-null, the listener is registered again if no data has arrived for this long (ms)
+     * while the sensor runs and the service is connected. This recovers a tracker that the SDK
+     * stopped silently. Only use it for trackers that deliver data continuously.
+     */
+    private val silenceTimeoutMs: Long? = null,
 ) : BaseSensor<C, E>(
     permissionManager, configStorage, stateStorage, configClass, entityClass,
     titleResId, descriptionResId, icon
@@ -84,6 +101,11 @@ abstract class SamsungHealthSensor<C : SensorConfig, E : SensorEntity, D>(
 
     private val connectionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var connectionJob: Job? = null
+    private var supervisionJob: Job? = null
+
+    /** [SystemClock.elapsedRealtime] of the last data delivery, or of the last (re)registration. */
+    @Volatile
+    private var lastDataAt = 0L
 
     /** Maps a single raw SDK data point into this sensor's own data-point type. */
     protected abstract fun mapDataPoint(received: Long, dataPoint: DataPoint): D
@@ -92,6 +114,7 @@ abstract class SamsungHealthSensor<C : SensorConfig, E : SensorEntity, D>(
     protected abstract fun toEntity(dataPoints: List<D>): E
 
     protected val listener = samsungHealthSensorInitializer.createDataListener { dataPoints ->
+        lastDataAt = SystemClock.elapsedRealtime()
         val received = System.currentTimeMillis()
         val entity = toEntity(dataPoints.map { mapDataPoint(received, it) })
         listeners.forEach { it.invoke(entity) }
@@ -136,9 +159,12 @@ abstract class SamsungHealthSensor<C : SensorConfig, E : SensorEntity, D>(
                 }
             }
         }
+
+        startSupervision()
     }
 
     private fun registerListener() {
+        lastDataAt = SystemClock.elapsedRealtime()
         try {
             tracker?.setEventListener(listener)
         } catch (_: Exception) {
@@ -146,9 +172,59 @@ abstract class SamsungHealthSensor<C : SensorConfig, E : SensorEntity, D>(
         }
     }
 
+    /**
+     * Runs the periodic [flush] and the silence watchdog (see [flushIntervalMs] and
+     * [silenceTimeoutMs]). It runs on the same main-thread scope as the connection collector, so
+     * re-registration never races with it.
+     *
+     * The loop wakes up every [SUPERVISION_TICK_MS] and compares against
+     * [SystemClock.elapsedRealtime] rather than waiting for one long delay, because coroutine
+     * delays don't count time spent in deep sleep or frozen by the system. After a long pause it
+     * catches up on the first tick.
+     */
+    private fun startSupervision() {
+        supervisionJob?.cancel()
+        supervisionJob = null
+        if (flushIntervalMs == null && silenceTimeoutMs == null) return
+
+        supervisionJob = connectionScope.launch {
+            var lastFlushAt = SystemClock.elapsedRealtime()
+            while (isActive) {
+                delay(SUPERVISION_TICK_MS)
+                if (!samsungHealthSensorInitializer.connectionStateFlow.value) continue
+                val now = SystemClock.elapsedRealtime()
+
+                if (silenceTimeoutMs != null && now - lastDataAt >= silenceTimeoutMs) {
+                    Log.w(name, "No $name data for ${(now - lastDataAt) / 1000}s; registering the listener again")
+                    reregisterListener()
+                    lastFlushAt = now
+                    continue
+                }
+
+                if (flushIntervalMs != null && now - lastFlushAt >= flushIntervalMs) {
+                    flush()
+                    lastFlushAt = now
+                }
+            }
+        }
+    }
+
+    /** Drops the current tracker and registers [listener] on a freshly obtained one, as [onStart] does. */
+    private fun reregisterListener() {
+        try {
+            cachedTracker?.unsetEventListener()
+        } catch (_: Exception) {
+            // The SDK may have already unset it; nothing to undo.
+        }
+        cachedTracker = null
+        registerListener()
+    }
+
     override fun onStop() {
         connectionJob?.cancel()
         connectionJob = null
+        supervisionJob?.cancel()
+        supervisionJob = null
         try {
             // Push out whatever is still sitting in the tracker's buffer before we tear
             // down the listener, so the last bit of data isn't lost on stop.
@@ -177,5 +253,9 @@ abstract class SamsungHealthSensor<C : SensorConfig, E : SensorEntity, D>(
             Log.w(name, "Failed to flush $name: ${e.message}")
             false
         }
+    }
+
+    private companion object {
+        const val SUPERVISION_TICK_MS = 10_000L
     }
 }
