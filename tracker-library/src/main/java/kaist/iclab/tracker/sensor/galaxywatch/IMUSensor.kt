@@ -61,7 +61,9 @@ class IMUSensor(
     ) : SensorEntity()
 
     override val id: String = "IMU"
-    override val permissions: Array<String> = arrayOf(Manifest.permission.HIGH_SAMPLING_RATE_SENSORS)
+    override val permissions: Array<String> = listOfNotNull(
+        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Manifest.permission.HIGH_SAMPLING_RATE_SENSORS else null
+    ).toTypedArray()
     override val foregroundServiceTypes: Array<Int> = listOfNotNull(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else null
     ).toTypedArray()

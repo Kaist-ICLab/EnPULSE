@@ -265,7 +265,7 @@ class BLEHelper(
                 }
 
                 if (responses.isNotEmpty()) {
-                    val newCount = surveyResponseStore.insertBatch(responses)
+                    surveyResponseStore.insertBatch(responses)
                     // ACK every id, duplicates included, so the watch stops re-sending them
                     sendMicroEmaAck(processedIds)
                 }
