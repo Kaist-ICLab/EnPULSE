@@ -1,5 +1,7 @@
 package kaist.iclab.mobiletracker.utils
 
+import kaist.iclab.mobiletracker.data.campaign.sensorNamesFor
+import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.repository.CampaignSensorRepository
 
 /**
@@ -44,12 +46,13 @@ object SensorTypeHelper {
 
     /**
      * Watch sensor IDs currently active for the campaign, derived by matching each bare
-     * watch sensor ID's campaign name against the cached active-sensor list. Standalone
+     * watch sensor ID's campaign name against the cached active-sensor list, keeping only rows
+     * whose `device_type` includes the watch. Standalone
      * from `SensorDataHandlerRegistry` so it works for sensors with no phone-side handler
      * (e.g. IMU/Gesture/Stress).
      */
     fun activeWatchSensorIds(campaignSensorRepository: CampaignSensorRepository): Set<String> {
-        val activeSensorNames = campaignSensorRepository.getActiveSensors().map { it.name }
+        val activeSensorNames = campaignSensorRepository.getActiveSensors().sensorNamesFor(DeviceType.WATCH)
         return watchSensorIds.filter { it.toCampaignSensorName() in activeSensorNames }.toSet()
     }
 }

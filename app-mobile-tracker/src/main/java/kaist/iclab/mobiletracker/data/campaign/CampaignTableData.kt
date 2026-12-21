@@ -1,5 +1,6 @@
 package kaist.iclab.mobiletracker.data.campaign
 
+import kaist.iclab.mobiletracker.data.DeviceType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -17,6 +18,9 @@ import kotlinx.serialization.json.JsonElement
  *   handful of sensors read this today (e.g. `timing_sensor` — see
  *   [kaist.iclab.tracker.sensor.phone.TimingSensor.Config.fromJson]); most rows leave it null and
  *   are only used for the active-sensor allowlist.
+ * @property deviceType `device_type` (int4[]): the devices this sensor is collected on, as
+ *   [DeviceType] values (0 = phone, 1 = watch). Null or empty means every device that supports
+ *   the sensor, which is how rows behaved before the column existed.
  */
 @Serializable
 data class CampaignTableData(
@@ -32,4 +36,14 @@ data class CampaignTableData(
     @SerialName("display_name")
     val displayName: String,
     val config: JsonElement? = null,
-)
+    @SerialName("device_type")
+    val deviceType: List<Int>? = null,
+) {
+    /** Whether this sensor should be collected on [device] in this campaign. */
+    fun collectsOn(device: DeviceType): Boolean =
+        deviceType.isNullOrEmpty() || device.value in deviceType
+}
+
+/** Campaign sensor names (e.g. `"vad_sensor"`) to collect on [device]. */
+fun List<CampaignTableData>.sensorNamesFor(device: DeviceType): Set<String> =
+    filter { it.collectsOn(device) }.mapTo(mutableSetOf()) { it.name }
