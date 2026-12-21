@@ -59,7 +59,7 @@ The **Device** column shows where each sensor runs:
 | `AccelerometerSensor` | Galaxy Watch | Continuous 3-axis acceleration. | `x`, `y`, `z` |
 | `ECGSensor` | Galaxy Watch | On-demand ECG. Requires a region and model where Samsung's ECG feature is available. | `ecgMv`, `leadOff`, `sequence`, `ppgGreen` |
 | `EDASensor` | Galaxy Watch | Continuous electrodermal activity. | `skinConductance`, `status` |
-| `GestureSensor` | Galaxy Watch | On-watch activity recognition from the IMU: the WatchHAR event detector finds activities and a 1D-CNN (SaMOSA M2) classifies them into 19 classes. | `classIndex`, `score`, `probabilities` |
+| `GestureSensor` | Galaxy Watch | On-watch activity recognition from the IMU: an IMU event detector finds activities and a 1D-CNN (SaMOSA M2) classifies them into 19 classes. | `classIndex`, `score`, `probabilities` |
 | `HeartRateSensor` | Galaxy Watch | Continuous heart rate and inter-beat intervals. | `hr`, `hrStatus`, `ibi`, `ibiStatus` |
 | `IMUSensor` | Watch | Accelerometer and gyroscope at 50 Hz, from Android sensors. | `accX/Y/Z`, `gyroX/Y/Z` |
 | `PPGSensor` | Galaxy Watch | Green, red, and infrared PPG with status flags. | `green`, `red`, `ir`, `*Status` |

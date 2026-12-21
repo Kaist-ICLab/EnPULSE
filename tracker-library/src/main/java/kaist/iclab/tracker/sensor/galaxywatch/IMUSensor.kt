@@ -108,13 +108,13 @@ class IMUSensor(
         val accel = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         val gyro = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
         if (accel == null || gyro == null) {
-            throw IllegalStateException("WatchHarImuSensor requires accelerometer and gyroscope")
+            throw IllegalStateException("IMUSensor requires accelerometer and gyroscope")
         }
 
         sensorManager.registerListener(this, accel, SensorManager.SENSOR_DELAY_GAME)
         sensorManager.registerListener(this, gyro, SensorManager.SENSOR_DELAY_GAME)
 
-        val tickThread = HandlerThread("WatchHarImu-Ticker", Process.THREAD_PRIORITY_AUDIO)
+        val tickThread = HandlerThread("IMUSensor-Ticker", Process.THREAD_PRIORITY_AUDIO)
         tickThread.start()
         tickerThread = tickThread
         tickerHandler = Handler(tickThread.looper)

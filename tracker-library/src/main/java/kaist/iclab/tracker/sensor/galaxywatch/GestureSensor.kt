@@ -9,9 +9,9 @@ import kaist.iclab.tracker.sensor.core.BaseSensor
 import kaist.iclab.tracker.sensor.core.SensorConfig
 import kaist.iclab.tracker.sensor.core.SensorEntity
 import kaist.iclab.tracker.sensor.core.SensorState
-import kaist.iclab.tracker.sensor.watchhar.FloatRingBuffer
-import kaist.iclab.tracker.sensor.watchhar.WatchHarEventDetector
-import kaist.iclab.tracker.sensor.watchhar.loadModelFile
+import kaist.iclab.tracker.sensor.galaxywatch.gesture.FloatRingBuffer
+import kaist.iclab.tracker.sensor.galaxywatch.gesture.GestureEventDetector
+import kaist.iclab.tracker.sensor.galaxywatch.gesture.loadModelFile
 import kaist.iclab.tracker.storage.core.StateStorage
 import kotlinx.serialization.Serializable
 import org.tensorflow.lite.DataType
@@ -22,7 +22,7 @@ import java.nio.ByteOrder
 /**
  * On-watch activity recognition from the IMU alone, in two stages:
  *
- * 1. The WatchHAR IMU event detector watches a rolling 3 s window and decides when an activity
+ * 1. An IMU event detector ([GestureEventDetector]) watches a rolling 3 s window and decides when an activity
  *    starts and ends (hysteresis on a smoothed probability).
  * 2. While an activity is ongoing, a 1D-CNN classifies the latest 2 s of IMU every
  *    [Config.classificationIntervalMillis]. When the activity ends, the per-window predictions are
@@ -33,7 +33,7 @@ import java.nio.ByteOrder
  * `(1, 100, 6)` = 100 frames at 50 Hz of acc XYZ (m/s²) + gyro XYZ (rad/s), z-scored with the
  * training-participant statistics below; output 19 logits over the D1-1 label set, where the
  * eight sound-defined SaMOSA activities are folded into `Other`. It replaces the previous
- * IMU+audio WatchHAR fusion model, so this sensor no longer uses the microphone.
+ * IMU+audio fusion model, so this sensor no longer uses the microphone.
  */
 class GestureSensor(
     private val context: Context,
@@ -83,7 +83,7 @@ class GestureSensor(
         )
         private val NUM_CLASSES = LABELS.size
 
-        // WatchHAR normalization, used only for the event detector's input.
+        // Event detector input normalization (min-max scaling, then z-score).
         private val NORM_P_MAX = floatArrayOf(5.679449f, -2.147220f, 7.097475f, 0.524282f, 0.322827f, 0.323170f)
         private val NORM_P_MIN = floatArrayOf(-5.338194f, -8.850697f, -1.813361f, -0.526405f, -0.307250f, -0.342115f)
         private val NORM_P_MEAN = floatArrayOf(0.425053f, -5.287797f, 2.476576f, -0.017834f, -0.004427f, -0.020158f)
@@ -126,7 +126,7 @@ class GestureSensor(
     private val classifierLock = Any()
 
     private var classifier: CnnClassifier? = null
-    private var eventDetector: WatchHarEventDetector? = null
+    private var eventDetector: GestureEventDetector? = null
     private var eventActive = false
     private var lastClassificationTimestamp = Long.MIN_VALUE
     private val classVoteCounts = IntArray(NUM_CLASSES)
@@ -150,7 +150,7 @@ class GestureSensor(
             classifier = CnnClassifier(context, threads)
         }
         synchronized(dataLock) {
-            eventDetector = WatchHarEventDetector(context, threads)
+            eventDetector = GestureEventDetector(context, threads)
             resetWindows()
             resetEventAggregation()
         }

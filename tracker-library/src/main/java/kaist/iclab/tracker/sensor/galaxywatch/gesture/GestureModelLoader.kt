@@ -1,4 +1,4 @@
-package kaist.iclab.tracker.sensor.watchhar
+package kaist.iclab.tracker.sensor.galaxywatch.gesture
 
 import android.content.Context
 import java.io.FileInputStream
