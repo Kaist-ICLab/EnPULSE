@@ -1,16 +1,20 @@
-package kaist.iclab.tracker.sensor.watchhar
+package kaist.iclab.tracker.sensor.galaxywatch.gesture
 
 import android.content.Context
 import org.tensorflow.lite.Interpreter
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-internal class WatchHarEventDetector(
+/**
+ * Stage 1 of [kaist.iclab.tracker.sensor.galaxywatch.GestureSensor]: scores how likely a 3 s IMU
+ * window (150 frames x 6 channels) contains an activity.
+ */
+internal class GestureEventDetector(
     context: Context,
     numThreads: Int,
 ) {
     companion object {
-        private const val MODEL_PATH = "imu_event_detector.tflite"
+        private const val MODEL_PATH = "gesture/imu_event_detector.tflite"
         private const val INPUT_BYTES = 1 * 150 * 6 * 4
         private const val OUTPUT_BYTES = 1 * 4
     }

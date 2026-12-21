@@ -35,7 +35,7 @@ The **Device** column shows where each sensor runs:
 | `AmbientLightSensor` | Phone | Illuminance from the device light sensor. | `value`, `accuracy` |
 | `AppListChangeSensor` | Phone | Emits an event when an installed app is added or removed. | `changedApp`, optional `appList` |
 | `AppUsageLogSensor` | Phone | App usage events from `UsageStatsManager`. | `packageName`, `installedBy`, `eventType` |
-| `AudioSensor` | Phone / Watch | Raw microphone audio at 16 kHz. Input to `VADSensor` and `GestureSensor`. | `samples`, `sampleRateHz` |
+| `AudioSensor` | Phone / Watch | Raw microphone audio at 16 kHz. Input to `VADSensor`. | `samples`, `sampleRateHz` |
 | `BatterySensor` | Phone / Watch | Battery level, charging status, plug type, and temperature. | `level`, `status`, `temperature`, `connectedType` |
 | `BluetoothScanSensor` | Phone | Paired and nearby Bluetooth Classic and LE devices. | `name`, `address`, `rssi`, `isLE` |
 | `CallLogSensor` | Phone | Recent call history, polled at an interval. Phone numbers are hashed. | `number`, `duration`, `type` |
@@ -54,12 +54,12 @@ The **Device** column shows where each sensor runs:
 | `SurveySensor` | Phone | Scheduled phone surveys, notifications, and responses. | `triggerTime`, `surveyStartTime`, `response`, `deviceType` |
 | `TimingSensor` | Phone | Fires named schedule events (ESM or fixed time), used as trigger conditions. | `value`, `timestamp` |
 | `UserInteractionSensor` | Phone | UI interaction events from `AccessibilityService`, with noisy event types filtered out. | `packageName`, `className`, `eventType`, `text` |
-| `VADSensor` | Phone | Voice activity detection with YAMNet, on audio from `AudioSensor`. | `isSpeech`, `speechProbability`, `inferenceTimeMs` |
+| `VADSensor` | Phone / Watch | Voice activity detection with YAMNet, on audio from `AudioSensor`. Rows carry `device_type` (0 = phone, 1 = watch). | `isSpeech`, `speechProbability`, `inferenceTimeMs` |
 | `WifiScanSensor` | Phone | Wi-Fi scan results. | `ssid`, `bssid`, `frequency`, `level` |
 | `AccelerometerSensor` | Galaxy Watch | Continuous 3-axis acceleration. | `x`, `y`, `z` |
 | `ECGSensor` | Galaxy Watch | On-demand ECG. Requires a region and model where Samsung's ECG feature is available. | `ecgMv`, `leadOff`, `sequence`, `ppgGreen` |
 | `EDASensor` | Galaxy Watch | Continuous electrodermal activity. | `skinConductance`, `status` |
-| `GestureSensor` | Galaxy Watch | On-watch activity recognition. Fuses IMU and audio with TFLite models to classify 27 classes. | `classIndex`, `score`, `probabilities` |
+| `GestureSensor` | Galaxy Watch | On-watch activity recognition from the IMU: an IMU event detector finds activities and a 1D-CNN (SaMOSA M2) classifies them into 19 classes. | `classIndex`, `score`, `probabilities` |
 | `HeartRateSensor` | Galaxy Watch | Continuous heart rate and inter-beat intervals. | `hr`, `hrStatus`, `ibi`, `ibiStatus` |
 | `IMUSensor` | Watch | Accelerometer and gyroscope at 50 Hz, from Android sensors. | `accX/Y/Z`, `gyroX/Y/Z` |
 | `PPGSensor` | Galaxy Watch | Green, red, and infrared PPG with status flags. | `green`, `red`, `ir`, `*Status` |

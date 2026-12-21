@@ -11,6 +11,7 @@ import kaist.iclab.tracker.sensor.galaxywatch.IMUSensor
 import kaist.iclab.tracker.sensor.galaxywatch.PPGSensor
 import kaist.iclab.tracker.sensor.galaxywatch.SkinTemperatureSensor
 import kaist.iclab.tracker.sensor.galaxywatch.StressSensor
+import kaist.iclab.tracker.sensor.phone.VADSensor
 import kaist.iclab.wearabletracker.db.entity.AccelerometerEntity
 import kaist.iclab.wearabletracker.db.entity.ECGEntity
 import kaist.iclab.wearabletracker.db.entity.EDAEntity
@@ -21,6 +22,7 @@ import kaist.iclab.wearabletracker.db.entity.LocationEntity
 import kaist.iclab.wearabletracker.db.entity.PPGEntity
 import kaist.iclab.wearabletracker.db.entity.SkinTemperatureEntity
 import kaist.iclab.wearabletracker.db.entity.StressEntity
+import kaist.iclab.wearabletracker.db.entity.VADEntity
 
 class WatchSensorStores(boxStore: BoxStore) {
     val accelerometer = WatchSensorStore(boxStore, AccelerometerEntity::class.java) { e ->
@@ -143,6 +145,19 @@ class WatchSensorStores(boxStore: BoxStore) {
                 e.rmssd1m, e.ibiCount1m,
                 e.rmssd5m, e.ibiCount5m,
                 e.threshold, e.isStressed
+            )
+        )
+    }
+
+    val watchVAD = WatchSensorStore(boxStore, VADEntity::class.java) { e ->
+        e as VADSensor.Entity
+        listOf(
+            VADEntity(
+                e.received,
+                e.timestamp,
+                e.isSpeech,
+                e.speechProbability,
+                e.inferenceTimeMs
             )
         )
     }

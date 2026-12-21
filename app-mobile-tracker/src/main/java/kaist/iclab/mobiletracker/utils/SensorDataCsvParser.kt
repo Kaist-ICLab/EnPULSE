@@ -13,6 +13,7 @@ import kaist.iclab.mobiletracker.db.entity.watch.SkinTemperatureEntity
 import kaist.iclab.mobiletracker.db.entity.watch.WatchGestureEntity
 import kaist.iclab.mobiletracker.db.entity.watch.WatchIMUEntity
 import kaist.iclab.mobiletracker.db.entity.watch.WatchStressEntity
+import kaist.iclab.mobiletracker.db.entity.phone.VADEntity
 
 /**
  * Parser for sensor data in CSV format received from wearable devices.
@@ -137,7 +138,7 @@ object SensorDataCsvParser {
     private fun isKnownSectionHeader(line: String): Boolean {
         val knownSections = listOf(
             "Accelerometer", "PPG", "HeartRate", "SkinTemperature",
-            "EDA", "Location", "IMU", "Gesture", "Stress", "ECG"
+            "EDA", "Location", "IMU", "Gesture", "Stress", "ECG", "VAD"
         )
         val normalizedLine = line.replace(" ", "")
         return knownSections.any { normalizedLine.equals(it, ignoreCase = true) }
@@ -367,6 +368,36 @@ object SensorDataCsvParser {
             } else null
         } catch (e: Exception) {
             Log.e(AppConfig.LogTags.PHONE_BLE, "Error parsing Gesture row: ${e.message}", e)
+            null
+        }
+    }
+
+    fun parseVADCsv(csvData: String): List<VADEntity> {
+        return parseSensorSection(
+            csvData = csvData,
+            sectionName = "VAD",
+            headerPattern = "eventId,received,timestamp,isSpeech,speechProbability,inferenceTimeMs",
+            rowParser = ::parseVADRow
+        )
+    }
+
+    private fun parseVADRow(row: String): VADEntity? {
+        return try {
+            val parts = row.split(",").map { it.trim() }
+            if (parts.size >= 6) {
+                VADEntity(
+                    eventId = parts[0],
+                    uuid = "",
+                    received = parts[1].toLongOrNull() ?: return null,
+                    timestamp = parts[2].toLongOrNull() ?: return null,
+                    deviceType = DeviceType.WATCH.value,
+                    isSpeech = parts[3].toBooleanStrictOrNull() ?: return null,
+                    speechProbability = parts[4].toFloatOrNull() ?: return null,
+                    inferenceTimeMs = parts[5].toFloatOrNull() ?: return null,
+                )
+            } else null
+        } catch (e: Exception) {
+            Log.e(AppConfig.LogTags.PHONE_BLE, "Error parsing VAD row: ${e.message}", e)
             null
         }
     }

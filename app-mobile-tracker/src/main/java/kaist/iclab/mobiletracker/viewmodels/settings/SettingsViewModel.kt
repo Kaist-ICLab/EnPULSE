@@ -1,5 +1,7 @@
 package kaist.iclab.mobiletracker.viewmodels.settings
 
+import kaist.iclab.mobiletracker.data.campaign.sensorNamesFor
+import kaist.iclab.mobiletracker.data.DeviceType
 import android.Manifest
 import android.os.Build
 import android.util.Log
@@ -73,7 +75,7 @@ class SettingsViewModel(
     val sensorState: StateFlow<Map<String, StateFlow<SensorState>>> =
         campaignSensorRepository.activeSensorsFlow
             .combine(MutableStateFlow(sensors)) { activeSensors, allSensors ->
-                val activeNames = activeSensors.map { it.name }
+                val activeNames = activeSensors.sensorNamesFor(DeviceType.PHONE)
                 allSensors.filter { sensor: Sensor<*, *> ->
                     val campaignSensorName = sensor.id.toCampaignSensorName()
                     activeNames.contains(campaignSensorName)

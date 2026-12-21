@@ -73,6 +73,7 @@ class BLEHelper(
         Constants.SensorId.IMU to { csv -> SensorDataCsvParser.parseIMUCsv(csv) },
         Constants.SensorId.GESTURE to { csv -> SensorDataCsvParser.parseGestureCsv(csv) },
         Constants.SensorId.STRESS to { csv -> SensorDataCsvParser.parseStressCsv(csv) },
+        Constants.SensorId.VAD to { csv -> SensorDataCsvParser.parseVADCsv(csv) },
         Constants.SensorId.ECG to { csv -> SensorDataCsvParser.parseECGCsv(csv) },
     )
 
@@ -264,7 +265,7 @@ class BLEHelper(
                 }
 
                 if (responses.isNotEmpty()) {
-                    val newCount = surveyResponseStore.insertBatch(responses)
+                    surveyResponseStore.insertBatch(responses)
                     // ACK every id, duplicates included, so the watch stops re-sending them
                     sendMicroEmaAck(processedIds)
                 }
