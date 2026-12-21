@@ -1,5 +1,6 @@
 package kaist.iclab.mobiletracker.repository
 
+import kaist.iclab.mobiletracker.utils.SensorTypeHelper
 import android.util.Log
 import io.github.jan.supabase.postgrest.from
 import kaist.iclab.mobiletracker.helpers.SupabaseHelper
@@ -56,7 +57,7 @@ class DataRepositoryImpl(
                     displayName = handler.displayName,
                     recordCount = handler.getRecordCount(),
                     lastRecordedTime = handler.getLatestTimestamp(),
-                    isWatchSensor = handler.isWatchSensor || handler.sensorId == "Location",
+                    isWatchSensor = handler.isWatchSensor || handler.sensorId in SensorTypeHelper.bothDeviceSensorIds,
                     isPhoneSensor = handler.isPhoneSensor,
                     // WebAppLog tracks "uploaded" per row (isSynced) rather than a cursor (see
                     // its handler's doc comment), so it counts it directly — cheap, since unlike
@@ -81,7 +82,7 @@ class DataRepositoryImpl(
             todayRecords = handler.getRecordCountAfterTimestamp(startOfToday),
             lastRecordedTime = handler.getLatestTimestamp(),
             lastSyncTimestamp = syncTimestampService.getLastSuccessfulUploadTimestamp(sensorId),
-            isWatchSensor = handler.isWatchSensor || handler.sensorId == "Location",
+            isWatchSensor = handler.isWatchSensor || handler.sensorId in SensorTypeHelper.bothDeviceSensorIds,
             isPhoneSensor = handler.isPhoneSensor,
             uploadSucceededBatches = uploadStats.succeededBatches,
             uploadQuarantinedBatches = uploadStats.quarantinedBatches,

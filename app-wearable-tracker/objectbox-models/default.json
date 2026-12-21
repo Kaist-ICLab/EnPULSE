@@ -612,10 +612,56 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "13:8451586481605808441",
+      "lastPropertyId": "7:9084222426209856502",
+      "name": "VADEntity",
+      "properties": [
+        {
+          "id": "1:8752355551116096237",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:7775228201825136849",
+          "name": "eventId",
+          "type": 9
+        },
+        {
+          "id": "3:5425529894957578406",
+          "name": "received",
+          "type": 6
+        },
+        {
+          "id": "4:6183077221325045369",
+          "name": "timestamp",
+          "indexId": "12:455084818777123305",
+          "type": 6,
+          "flags": 8
+        },
+        {
+          "id": "5:3083582668642719784",
+          "name": "isSpeech",
+          "type": 1
+        },
+        {
+          "id": "6:2884929902076379934",
+          "name": "speechProbability",
+          "type": 7
+        },
+        {
+          "id": "7:9084222426209856502",
+          "name": "inferenceTimeMs",
+          "type": 7
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "12:5212911369007796461",
-  "lastIndexId": "11:9013069110920186846",
+  "lastEntityId": "13:8451586481605808441",
+  "lastIndexId": "12:455084818777123305",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,

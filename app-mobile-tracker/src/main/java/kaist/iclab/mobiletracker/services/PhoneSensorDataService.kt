@@ -1,5 +1,7 @@
 package kaist.iclab.mobiletracker.services
 
+import kaist.iclab.mobiletracker.data.campaign.sensorNamesFor
+import kaist.iclab.mobiletracker.data.DeviceType
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -154,7 +156,7 @@ class PhoneSensorDataService : LifecycleService(), KoinComponent {
         if (listenersRegistered) return
         listenersRegistered = true
 
-        val activeSensors = campaignSensorRepository.getActiveSensors().map { it.name }
+        val activeSensors = campaignSensorRepository.getActiveSensors().sensorNamesFor(DeviceType.PHONE)
 
         sensors.forEach { sensor ->
             // Convert library sensor ID (e.g., "Location", "AppUsageLog") to campaign table name format

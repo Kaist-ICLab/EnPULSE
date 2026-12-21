@@ -1,5 +1,7 @@
 package kaist.iclab.mobiletracker.utils
 
+import kaist.iclab.mobiletracker.data.campaign.sensorNamesFor
+import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.repository.CampaignSensorRepository
 
 /**
@@ -22,8 +24,16 @@ object SensorTypeHelper {
         "ECG",
         "IMU",
         "Gesture",
-        "Stress"
+        "Stress",
+        "VAD"
     )
+
+    /**
+     * Sensors that run on both the phone and the watch under the same ID. They share one store
+     * and one Supabase table, and each row's `device_type` (0 = phone, 1 = watch) says where it
+     * came from.
+     */
+    val bothDeviceSensorIds: Set<String> = setOf("Location", "VAD")
 
     /**
      * Check if a sensor ID belongs to a watch sensor
@@ -35,24 +45,14 @@ object SensorTypeHelper {
     }
 
     /**
-     * Check if a sensor ID belongs to a phone sensor
-     * Note: This assumes any sensor ID that's not a watch sensor is a phone sensor.
-     * For more accurate detection, you may need to check against the actual phone sensor list.
-     * @param sensorId The sensor ID to check
-     * @return true if it's likely a phone sensor, false otherwise
-     */
-    fun isPhoneSensor(sensorId: String): Boolean {
-        return !isWatchSensor(sensorId)
-    }
-
-    /**
      * Watch sensor IDs currently active for the campaign, derived by matching each bare
-     * watch sensor ID's campaign name against the cached active-sensor list. Standalone
+     * watch sensor ID's campaign name against the cached active-sensor list, keeping only rows
+     * whose `device_type` includes the watch. Standalone
      * from `SensorDataHandlerRegistry` so it works for sensors with no phone-side handler
      * (e.g. IMU/Gesture/Stress).
      */
     fun activeWatchSensorIds(campaignSensorRepository: CampaignSensorRepository): Set<String> {
-        val activeSensorNames = campaignSensorRepository.getActiveSensors().map { it.name }
+        val activeSensorNames = campaignSensorRepository.getActiveSensors().sensorNamesFor(DeviceType.WATCH)
         return watchSensorIds.filter { it.toCampaignSensorName() in activeSensorNames }.toSet()
     }
 }

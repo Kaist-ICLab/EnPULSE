@@ -61,7 +61,9 @@ class IMUSensor(
     ) : SensorEntity()
 
     override val id: String = "IMU"
-    override val permissions: Array<String> = arrayOf(Manifest.permission.HIGH_SAMPLING_RATE_SENSORS)
+    override val permissions: Array<String> = listOfNotNull(
+        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Manifest.permission.HIGH_SAMPLING_RATE_SENSORS else null
+    ).toTypedArray()
     override val foregroundServiceTypes: Array<Int> = listOfNotNull(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else null
     ).toTypedArray()
@@ -108,13 +110,13 @@ class IMUSensor(
         val accel = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         val gyro = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
         if (accel == null || gyro == null) {
-            throw IllegalStateException("WatchHarImuSensor requires accelerometer and gyroscope")
+            throw IllegalStateException("IMUSensor requires accelerometer and gyroscope")
         }
 
         sensorManager.registerListener(this, accel, SensorManager.SENSOR_DELAY_GAME)
         sensorManager.registerListener(this, gyro, SensorManager.SENSOR_DELAY_GAME)
 
-        val tickThread = HandlerThread("WatchHarImu-Ticker", Process.THREAD_PRIORITY_AUDIO)
+        val tickThread = HandlerThread("IMUSensor-Ticker", Process.THREAD_PRIORITY_AUDIO)
         tickThread.start()
         tickerThread = tickThread
         tickerHandler = Handler(tickThread.looper)

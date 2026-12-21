@@ -25,7 +25,8 @@ Install the phone app as well, signed with the same key as the watch app. Both a
 | `SkinTemperatureSensor` | Skin and ambient temperature |
 | `EDASensor` | Skin conductance |
 | `IMUSensor` | Accelerometer and gyroscope at 50 Hz |
-| `GestureSensor` | On-watch activity recognition from IMU and audio |
+| `GestureSensor` | On-watch activity recognition from the IMU (event detector + CNN) |
+| `VADSensor` | On-watch voice activity detection with YAMNet |
 | `StressSensor` | RMSSD-based stress flag from heart rate data |
 | `LocationSensor` | Location updates |
 | `ECGSensor` | On-demand ECG, started from a measurement screen |
