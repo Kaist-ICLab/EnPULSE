@@ -20,6 +20,7 @@ fun getSensorTitleResId(sensorId: String): Int {
         "Audio" -> R.string.sensor_audio
         "Gesture" -> R.string.sensor_gesture
         "Stress" -> R.string.sensor_stress
+        "VAD" -> R.string.sensor_vad
         "ECG" -> R.string.sensor_ecg
         else -> R.string.sensor_default
     }

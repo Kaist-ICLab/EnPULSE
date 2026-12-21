@@ -1,5 +1,6 @@
 package kaist.iclab.mobiletracker.repository.handlers
 
+import kaist.iclab.mobiletracker.utils.SensorTypeHelper
 import kaist.iclab.mobiletracker.repository.SensorRecord
 import kotlinx.serialization.json.JsonElement
 
@@ -19,7 +20,7 @@ interface SensorDataHandler {
     val isWatchSensor: Boolean
 
     /** Whether this sensor has phone-collected data (default: opposite of watch sensor) */
-    val isPhoneSensor: Boolean get() = !isWatchSensor || sensorId == "Location"
+    val isPhoneSensor: Boolean get() = !isWatchSensor || sensorId in SensorTypeHelper.bothDeviceSensorIds
 
     /** Get total record count for this sensor */
     suspend fun getRecordCount(): Int

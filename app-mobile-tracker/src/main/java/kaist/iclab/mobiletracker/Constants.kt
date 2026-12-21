@@ -157,6 +157,7 @@ object Constants {
         const val IMU = "IMU"
         const val GESTURE = "Gesture"
         const val STRESS = "Stress"
+        const val VAD = "VAD"
     }
 
     /**

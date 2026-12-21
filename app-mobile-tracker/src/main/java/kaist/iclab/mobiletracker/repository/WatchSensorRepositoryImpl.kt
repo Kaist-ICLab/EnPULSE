@@ -1,5 +1,6 @@
 package kaist.iclab.mobiletracker.repository
 
+import kaist.iclab.mobiletracker.utils.SensorTypeHelper
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Wearable
 import kaist.iclab.mobiletracker.Constants
@@ -35,6 +36,7 @@ class WatchSensorRepositoryImpl(
         Constants.SensorId.IMU to stores.watchIMU,
         Constants.SensorId.GESTURE to stores.watchGesture,
         Constants.SensorId.STRESS to stores.watchStress,
+        Constants.SensorId.VAD to stores.vad,
         Constants.SensorId.ECG to stores.ecg
     )
 
@@ -55,29 +57,31 @@ class WatchSensorRepositoryImpl(
 
     override suspend fun getLatestTimestamp(sensorId: String): Long? {
         return ErrorClassifier.runClassified(TAG, "getLatestTimestamp $sensorId") {
-            if (sensorId == Constants.SensorId.LOCATION) {
-                stores.location.latestTimestamp(DeviceType.WATCH.value)
-            } else {
-                storeById[sensorId]?.latestTimestamp()
-            }
+            storeById[sensorId]?.latestTimestamp(watchDeviceTypeFilter(sensorId))
         }.getOrNull()
     }
 
     override suspend fun getRecordCount(sensorId: String): Int {
         return ErrorClassifier.runClassified(TAG, "getRecordCount $sensorId") {
-            if (sensorId == Constants.SensorId.LOCATION) {
-                stores.location.count(DeviceType.WATCH.value)
-            } else {
-                storeById[sensorId]?.count() ?: 0
-            }
+            storeById[sensorId]?.count(watchDeviceTypeFilter(sensorId)) ?: 0
         }.getOrNull() ?: 0
     }
+
+    /** Stores shared with the phone are filtered to watch rows (device_type = 1); others aren't. */
+    private fun watchDeviceTypeFilter(sensorId: String): Int? =
+        if (sensorId in SensorTypeHelper.bothDeviceSensorIds) DeviceType.WATCH.value else null
 
     override suspend fun deleteAllSensorData(sensorId: String): Result<Unit> {
         return ErrorClassifier.runClassified(TAG, "deleteAll $sensorId") {
             val store = storeById[sensorId]
                 ?: throw IllegalArgumentException("Unknown sensor ID: $sensorId")
-            store.removeAll()
+            val deviceType = watchDeviceTypeFilter(sensorId)
+            if (deviceType != null) {
+                // The store also holds the phone's rows for this sensor; only drop the watch's.
+                store.removeBefore(Long.MAX_VALUE, deviceType)
+            } else {
+                store.removeAll()
+            }
         }
     }
 

@@ -8,15 +8,17 @@ import kaist.iclab.tracker.trigger.state.DetectionStateTracker
  * Bridges [GestureSensor] output to the trigger engine's detection state model.
  *
  * Listens to gesture classification results and maps `classIndex` to the
- * corresponding label from [GestureSensor.LABELS] (27 gesture classes).
+ * corresponding label from [GestureSensor.LABELS] (19 classes).
  *
  * Available labels:
- * "Alarm Clock", "Blender In Use", "Brushing Hair", "Chopping", "Clapping",
- * "Coughing", "Drill In Use", "Drinking", "Grating", "Hair Dryer In Use",
- * "Hammering", "Knocking", "Laughing", "Microwave", "Pouring Pitcher",
- * "Sanding", "Scratching", "Screwing", "Shaver In Use", "Toilet Flushing",
- * "Toothbrushing", "Twisting Jar", "Vacuum In Use", "Washing Utensils",
- * "Washing Hands", "Wiping With Rag", "Other"
+ * "Brushing Hair", "Chopping", "Clapping", "Drill In Use", "Drinking",
+ * "Grating", "Hammering", "Knocking", "Pouring Pitcher", "Sanding",
+ * "Scratching", "Screwing", "Toothbrushing", "Twisting Jar", "Vacuum In Use",
+ * "Washing Utensils", "Washing Hands", "Wiping With Rag", "Other"
+ *
+ * The sound-defined activities the old IMU+audio model had ("Alarm Clock", "Blender In Use",
+ * "Coughing", "Hair Dryer In Use", "Laughing", "Microwave", "Shaver In Use", "Toilet Flushing")
+ * are now reported as "Other".
  *
  * Condition JSON usage:
  * ```json

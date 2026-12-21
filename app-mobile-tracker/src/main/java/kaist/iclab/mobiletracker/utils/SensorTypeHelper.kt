@@ -22,8 +22,16 @@ object SensorTypeHelper {
         "ECG",
         "IMU",
         "Gesture",
-        "Stress"
+        "Stress",
+        "VAD"
     )
+
+    /**
+     * Sensors that run on both the phone and the watch under the same ID. They share one store
+     * and one Supabase table, and each row's `device_type` (0 = phone, 1 = watch) says where it
+     * came from.
+     */
+    val bothDeviceSensorIds: Set<String> = setOf("Location", "VAD")
 
     /**
      * Check if a sensor ID belongs to a watch sensor
@@ -42,7 +50,7 @@ object SensorTypeHelper {
      * @return true if it's likely a phone sensor, false otherwise
      */
     fun isPhoneSensor(sensorId: String): Boolean {
-        return !isWatchSensor(sensorId)
+        return !isWatchSensor(sensorId) || sensorId in bothDeviceSensorIds
     }
 
     /**

@@ -17,6 +17,7 @@ import kaist.iclab.tracker.sensor.galaxywatch.IMUSensor
 import kaist.iclab.tracker.sensor.galaxywatch.PPGSensor
 import kaist.iclab.tracker.sensor.galaxywatch.SkinTemperatureSensor
 import kaist.iclab.tracker.sensor.galaxywatch.StressSensor
+import kaist.iclab.tracker.sensor.phone.VADSensor
 import kaist.iclab.tracker.storage.core.RmssdHistory
 import kaist.iclab.tracker.storage.core.StateStorage
 import kaist.iclab.tracker.storage.couchbase.CouchbaseDB
@@ -167,7 +168,16 @@ val koinModule = module {
             permissionManager = get<AndroidPermissionManager>(),
             configStorage = sensorConfig(GestureSensor::class, GestureSensor.Config()),
             stateStorage = sensorState(GestureSensor::class),
-            imuSensor = get(),
+            imuSensor = get()
+        )
+    }
+
+    single {
+        VADSensor(
+            context = androidContext(),
+            permissionManager = get<AndroidPermissionManager>(),
+            configStorage = sensorConfig(VADSensor::class, VADSensor.Config()),
+            stateStorage = sensorState(VADSensor::class),
             audioSensor = get()
         )
     }
@@ -231,6 +241,7 @@ val koinModule = module {
             WatchSensorDescriptor(get<IMUSensor>(), stores.watchIMU),
             WatchSensorDescriptor(get<GestureSensor>(), stores.watchGesture),
             WatchSensorDescriptor(get<StressSensor>(), stores.watchStress),
+            WatchSensorDescriptor(get<VADSensor>(), stores.watchVAD),
             WatchSensorDescriptor(get<LocationSensor>(), stores.location),
         )
     }

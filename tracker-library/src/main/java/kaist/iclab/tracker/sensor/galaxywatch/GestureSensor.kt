@@ -1,9 +1,6 @@
 package kaist.iclab.tracker.sensor.galaxywatch
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.ServiceInfo
-import android.os.Build
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BackHand
 import kaist.iclab.tracker.R
@@ -14,22 +11,36 @@ import kaist.iclab.tracker.sensor.core.SensorEntity
 import kaist.iclab.tracker.sensor.core.SensorState
 import kaist.iclab.tracker.sensor.watchhar.FloatRingBuffer
 import kaist.iclab.tracker.sensor.watchhar.WatchHarEventDetector
-import kaist.iclab.tracker.sensor.watchhar.ShortRingBuffer
-import android.util.Log
 import kaist.iclab.tracker.sensor.watchhar.loadModelFile
 import kaist.iclab.tracker.storage.core.StateStorage
 import kotlinx.serialization.Serializable
+import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+/**
+ * On-watch activity recognition from the IMU alone, in two stages:
+ *
+ * 1. The WatchHAR IMU event detector watches a rolling 3 s window and decides when an activity
+ *    starts and ends (hysteresis on a smoothed probability).
+ * 2. While an activity is ongoing, a 1D-CNN classifies the latest 2 s of IMU every
+ *    [Config.classificationIntervalMillis]. When the activity ends, the per-window predictions are
+ *    majority-voted into one [Entity].
+ *
+ * The classifier is the SaMOSA "M2" CNN replacement baseline from the
+ * EnPULSE-verification-and-improvement repository (results/week3/m2_m3_samosa/m2): input
+ * `(1, 100, 6)` = 100 frames at 50 Hz of acc XYZ (m/s²) + gyro XYZ (rad/s), z-scored with the
+ * training-participant statistics below; output 19 logits over the D1-1 label set, where the
+ * eight sound-defined SaMOSA activities are folded into `Other`. It replaces the previous
+ * IMU+audio WatchHAR fusion model, so this sensor no longer uses the microphone.
+ */
 class GestureSensor(
     private val context: Context,
     permissionManager: PermissionManager,
     configStorage: StateStorage<Config>,
     stateStorage: StateStorage<SensorState>,
     private val imuSensor: IMUSensor,
-    private val audioSensor: AudioSensor,
 ) : BaseSensor<GestureSensor.Config, GestureSensor.Entity>(
     permissionManager,
     configStorage,
@@ -43,51 +54,25 @@ class GestureSensor(
     companion object {
         private const val CHANNELS = 6
         private const val EVENT_WINDOW_FRAMES = 150
-        private const val CLASSIFIER_WINDOW_FRAMES = 50
-        private const val AUDIO_WINDOW_SIZE = 950
-
-        /**
-         * Sample rate the WatchHAR audio branch was trained on, so [AUDIO_WINDOW_SIZE] is ~950 ms.
-         * [AudioSensor] records at 16 kHz for the phone's VAD, so audio is decimated to this rate
-         * here, keeping every Nth sample exactly as AudioSensor used to before it stopped downsampling.
-         */
-        private const val MODEL_AUDIO_SAMPLE_RATE_HZ = 1_000
+        private const val CLASSIFIER_WINDOW_FRAMES = 100
         private const val PROBABILITY_SCALE = 1000
 
-        private const val IMU_ENCODER_MODEL = "float32/imu_encoder.tflite"
-        private const val MEL_PREPROCESS_MODEL = "float32/mel_preprocess.tflite"
-        private const val AUDIO_ENCODER_MODEL = "float32/audio_encoder.tflite"
-        private const val FEATURE_FUSION_MODEL = "float32/feature_fusion.tflite"
+        private const val CLASSIFIER_MODEL = "gesture/samosa_m2_cnn.tflite"
 
-        private const val IMU_INPUT_BYTES = 1 * CLASSIFIER_WINDOW_FRAMES * 1 * CHANNELS * 4
-        private const val IMU_OUTPUT_BYTES = 1 * 128 * 4
-        private const val MEL_INPUT_BYTES = 1 * AUDIO_WINDOW_SIZE * 1 * 4
-        private const val MEL_OUTPUT_BYTES = 1 * 96 * 64 * 4
-        private const val AUDIO_OUTPUT_BYTES = 1 * 640 * 4
-        private const val NUM_CLASSES = 27
-        private const val FUSION_OUTPUT_BYTES = 1 * NUM_CLASSES * 4
-
+        /** D1-1 label order (evaluation_index 0..18) the CNN was trained on. */
         val LABELS = listOf(
-            "Alarm Clock",
-            "Blender In Use",
             "Brushing Hair",
             "Chopping",
             "Clapping",
-            "Coughing",
             "Drill In Use",
             "Drinking",
             "Grating",
-            "Hair Dryer In Use",
             "Hammering",
             "Knocking",
-            "Laughing",
-            "Microwave",
             "Pouring Pitcher",
             "Sanding",
             "Scratching",
             "Screwing",
-            "Shaver In Use",
-            "Toilet Flushing",
             "Toothbrushing",
             "Twisting Jar",
             "Vacuum In Use",
@@ -96,11 +81,17 @@ class GestureSensor(
             "Wiping With Rag",
             "Other",
         )
+        private val NUM_CLASSES = LABELS.size
 
+        // WatchHAR normalization, used only for the event detector's input.
         private val NORM_P_MAX = floatArrayOf(5.679449f, -2.147220f, 7.097475f, 0.524282f, 0.322827f, 0.323170f)
         private val NORM_P_MIN = floatArrayOf(-5.338194f, -8.850697f, -1.813361f, -0.526405f, -0.307250f, -0.342115f)
         private val NORM_P_MEAN = floatArrayOf(0.425053f, -5.287797f, 2.476576f, -0.017834f, -0.004427f, -0.020158f)
         private val NORM_P_STD = floatArrayOf(5.883963f, 4.776786f, 5.469956f, 1.504210f, 0.813269f, 0.856229f)
+
+        // CNN z-score normalization (m2/normalization_train_only.npz).
+        private val CNN_MEAN = floatArrayOf(0.46870455f, -5.3539338f, 2.738805f, -0.017200477f, -0.006386256f, -0.028795335f)
+        private val CNN_STD = floatArrayOf(5.8399177f, 4.692777f, 5.29747f, 1.4522898f, 0.7890654f, 0.85983855f)
     }
 
     @Serializable
@@ -108,7 +99,8 @@ class GestureSensor(
         val thresholdHigh: Float = 0.7f,
         val thresholdLow: Float = 0.5f,
         val interpreterThreads: Int = 2,
-        val classificationIntervalMillis: Long = 200L,
+        /** Time between CNN windows during an activity; 1 s matches the 50-frame training hop. */
+        val classificationIntervalMillis: Long = 1_000L,
     ) : SensorConfig
 
     @Serializable
@@ -121,27 +113,19 @@ class GestureSensor(
     ) : SensorEntity()
 
     override val id: String = "Gesture"
-    override val permissions: Array<String> get() = (arrayOf(Manifest.permission.RECORD_AUDIO) + imuSensor.permissions + audioSensor.permissions).distinct().toTypedArray()
+    override val permissions: Array<String> get() = imuSensor.permissions
+    override val foregroundServiceTypes: Array<Int> get() = imuSensor.foregroundServiceTypes
 
-    override val foregroundServiceTypes: Array<Int> get() = (listOfNotNull(
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-        } else {
-            null
-        }
-    ) + imuSensor.foregroundServiceTypes.toList() + audioSensor.foregroundServiceTypes.toList()).distinct().toTypedArray()
-
-    private val imuWindow = ArrayDeque<IMUSensor.Entity>(CLASSIFIER_WINDOW_FRAMES)
+    private val classifierWindow = ArrayDeque<IMUSensor.Entity>(CLASSIFIER_WINDOW_FRAMES)
     private val eventWindow = ArrayDeque<IMUSensor.Entity>(EVENT_WINDOW_FRAMES)
-    private val audioBuffer = ShortRingBuffer(AUDIO_WINDOW_SIZE)
     private val movingAvgWindow = FloatRingBuffer(100)
     private val dataLock = Any()
 
-    // Guards modelRunner: inference runs on the audio thread, close() on the stopping thread, and
+    // Guards classifier: inference runs on the IMU thread, close() on the stopping thread, and
     // closing a TFLite interpreter mid-inference is a native crash.
     private val classifierLock = Any()
 
-    private var modelRunner: WatchHarClassifier? = null
+    private var classifier: CnnClassifier? = null
     private var eventDetector: WatchHarEventDetector? = null
     private var eventActive = false
     private var lastClassificationTimestamp = Long.MIN_VALUE
@@ -150,47 +134,29 @@ class GestureSensor(
     private var predictionCount = 0
 
     private var ownsImuSensor = false
-    private var ownsAudioSensor = false
-
-    // Guards ownsAudioSensor and the audio sensor's start/stop calls: handleImuEntity decides to
-    // start it (on the IMU callback thread) at the same time onStop (on the stopping thread) can
-    // decide whether to stop it. Without this, a gesture starting at the exact moment the sensor
-    // is stopped could leave the microphone running with nothing left to stop it.
-    private val audioOwnershipLock = Any()
 
     private val imuListener: (IMUSensor.Entity) -> Unit = { entity ->
         handleImuEntity(entity)
     }
 
-    private val audioListener: (AudioSensor.Entity) -> Unit = { entity ->
-        handleAudioEntity(entity)
-    }
-
     override fun init() {
         super.init()
         imuSensor.init()
-        audioSensor.init()
     }
 
     override fun onStart() {
+        val threads = configStateFlow.value.interpreterThreads
         synchronized(classifierLock) {
-            modelRunner = WatchHarClassifier(context, configStateFlow.value.interpreterThreads)
+            classifier = CnnClassifier(context, threads)
         }
         synchronized(dataLock) {
-            eventDetector = WatchHarEventDetector(context, configStateFlow.value.interpreterThreads)
+            eventDetector = WatchHarEventDetector(context, threads)
+            resetWindows()
+            resetEventAggregation()
         }
         eventActive = false
-        synchronized(dataLock) {
-            imuWindow.clear()
-            eventWindow.clear()
-            audioBuffer.clear()
-            movingAvgWindow.clear()
-            lastClassificationTimestamp = Long.MIN_VALUE
-        }
-        resetEventAggregation()
 
         imuSensor.addListener(imuListener)
-        audioSensor.addListener(audioListener)
 
         if (imuSensor.sensorStateFlow.value.flag == SensorState.FLAG.DISABLED) {
             imuSensor.enable()
@@ -201,84 +167,48 @@ class GestureSensor(
         } else {
             ownsImuSensor = false
         }
-
-        if (audioSensor.sensorStateFlow.value.flag == SensorState.FLAG.DISABLED) {
-            audioSensor.enable()
-        }
     }
 
     override fun onStop() {
         imuSensor.removeListener(imuListener)
-        audioSensor.removeListener(audioListener)
 
         if (ownsImuSensor && imuSensor.sensorStateFlow.value.flag == SensorState.FLAG.RUNNING) {
             imuSensor.stop()
         }
         ownsImuSensor = false
 
-        synchronized(audioOwnershipLock) {
-            if (ownsAudioSensor && audioSensor.sensorStateFlow.value.flag == SensorState.FLAG.RUNNING) {
-                audioSensor.stop()
-            }
-            ownsAudioSensor = false
-        }
-
-        synchronized(dataLock) {
-            imuWindow.clear()
-            eventWindow.clear()
-            audioBuffer.clear()
-            movingAvgWindow.clear()
-            lastClassificationTimestamp = Long.MIN_VALUE
-        }
         eventActive = false
-        resetEventAggregation()
         synchronized(dataLock) {
+            resetWindows()
+            resetEventAggregation()
             eventDetector?.close()
             eventDetector = null
         }
         synchronized(classifierLock) {
-            modelRunner?.close()
-            modelRunner = null
+            classifier?.close()
+            classifier = null
         }
     }
 
     private fun handleImuEntity(entity: IMUSensor.Entity) {
-        val detectionSnapshot = synchronized(dataLock) {
-            if (eventWindow.size == EVENT_WINDOW_FRAMES) {
-                eventWindow.removeFirst()
-            }
+        val config = configStateFlow.value
+        val detectionInput = synchronized(dataLock) {
+            if (eventWindow.size == EVENT_WINDOW_FRAMES) eventWindow.removeFirst()
             eventWindow.addLast(entity)
+            if (classifierWindow.size == CLASSIFIER_WINDOW_FRAMES) classifierWindow.removeFirst()
+            classifierWindow.addLast(entity)
 
-            if (imuWindow.size == CLASSIFIER_WINDOW_FRAMES) {
-                imuWindow.removeFirst()
-            }
-            imuWindow.addLast(entity)
-
-            if (eventWindow.size < EVENT_WINDOW_FRAMES) {
-                return
-            }
-
-            val snapshot = FloatArray(EVENT_WINDOW_FRAMES * CHANNELS)
-            var offset = 0
-            eventWindow.forEach { frame ->
-                snapshot[offset++] = frame.accX
-                snapshot[offset++] = frame.accY
-                snapshot[offset++] = frame.accZ
-                snapshot[offset++] = frame.gyroX
-                snapshot[offset++] = frame.gyroY
-                snapshot[offset++] = frame.gyroZ
-            }
-            normalize(snapshot)
-            snapshot
+            if (eventWindow.size < EVENT_WINDOW_FRAMES) return
+            flatten(eventWindow).also { normalizeForDetector(it) }
         }
 
         val detectedNow = synchronized(dataLock) {
-            val probability = eventDetector?.run(detectionSnapshot) ?: return
+            val probability = eventDetector?.run(detectionInput) ?: return
             movingAvgWindow.write(probability)
-            val smoothedProbability = movingAvgWindow.getAvg()
+            val smoothed = movingAvgWindow.getAvg()
             when {
-                smoothedProbability >= configStateFlow.value.thresholdHigh -> true
-                smoothedProbability < configStateFlow.value.thresholdLow -> false
+                smoothed >= config.thresholdHigh -> true
+                smoothed < config.thresholdLow -> false
                 else -> eventActive
             }
         }
@@ -286,158 +216,103 @@ class GestureSensor(
         if (detectedNow != eventActive) {
             eventActive = detectedNow
             if (eventActive) {
-                resetEventAggregation()
                 synchronized(dataLock) {
-                    audioBuffer.clear()
+                    resetEventAggregation()
                     lastClassificationTimestamp = Long.MIN_VALUE
-                }
-                synchronized(audioOwnershipLock) {
-                    if (audioSensor.sensorStateFlow.value.flag != SensorState.FLAG.RUNNING) {
-                        // This runs on the IMU callback thread, where an uncaught exception kills
-                        // the app. If the microphone can't start (busy, revoked,
-                        // background-restricted), let this event finish without audio votes,
-                        // which emits nothing, and retry at the next event.
-                        ownsAudioSensor = try {
-                            audioSensor.start()
-                            true
-                        } catch (e: Exception) {
-                            Log.e(name, "Microphone failed to start; skipping audio for this gesture", e)
-                            false
-                        }
-                    } else {
-                        ownsAudioSensor = false
-                    }
                 }
             } else {
-                synchronized(audioOwnershipLock) {
-                    if (ownsAudioSensor && audioSensor.sensorStateFlow.value.flag == SensorState.FLAG.RUNNING) {
-                        audioSensor.stop()
-                    }
-                    ownsAudioSensor = false
-                }
-                synchronized(dataLock) {
-                    audioBuffer.clear()
-                    lastClassificationTimestamp = Long.MIN_VALUE
-                }
                 emitAggregatedEvent(entity.timestamp)
-                resetEventAggregation()
-            }
-        }
-    }
-
-    private fun decimate(samples: ShortArray, step: Int): ShortArray {
-        val out = ShortArray((samples.size + step - 1) / step)
-        var src = 0
-        var dst = 0
-        while (src < samples.size) {
-            out[dst++] = samples[src]
-            src += step
-        }
-        return out
-    }
-
-    private fun handleAudioEntity(entity: AudioSensor.Entity) {
-        if (!eventActive) return
-
-        val step = (entity.sampleRateHz / MODEL_AUDIO_SAMPLE_RATE_HZ).coerceAtLeast(1)
-        val modelSamples = if (step == 1) entity.samples else decimate(entity.samples, step)
-
-        val shouldClassify = synchronized(dataLock) {
-            audioBuffer.write(modelSamples)
-            if (!audioBuffer.isFull() || imuWindow.size < CLASSIFIER_WINDOW_FRAMES) {
+                synchronized(dataLock) { resetEventAggregation() }
                 return
             }
+        }
 
-            val intervalMillis = configStateFlow.value.classificationIntervalMillis.coerceAtLeast(0L)
-            if (intervalMillis > 0L &&
-                lastClassificationTimestamp != Long.MIN_VALUE &&
-                entity.timestamp - lastClassificationTimestamp < intervalMillis
+        if (eventActive) maybeClassify(entity.timestamp, config.classificationIntervalMillis)
+    }
+
+    private fun maybeClassify(timestamp: Long, intervalMillis: Long) {
+        val input = synchronized(dataLock) {
+            if (classifierWindow.size < CLASSIFIER_WINDOW_FRAMES) return
+            val interval = intervalMillis.coerceAtLeast(0L)
+            if (lastClassificationTimestamp != Long.MIN_VALUE &&
+                timestamp - lastClassificationTimestamp < interval
             ) {
                 return
             }
-
-            lastClassificationTimestamp = entity.timestamp
-            true
+            lastClassificationTimestamp = timestamp
+            flatten(classifierWindow).also { normalizeForClassifier(it) }
         }
 
-        if (shouldClassify) {
-            classify()
-        }
-    }
-
-    private fun classify() {
-        val imuInput = synchronized(dataLock) {
-            val result = FloatArray(CLASSIFIER_WINDOW_FRAMES * CHANNELS)
-            var offset = 0
-            imuWindow.forEach { frame ->
-                result[offset++] = frame.accX
-                result[offset++] = frame.accY
-                result[offset++] = frame.accZ
-                result[offset++] = frame.gyroX
-                result[offset++] = frame.gyroY
-                result[offset++] = frame.gyroZ
-            }
-            normalize(result)
-            result
-        }
-
-        val audioInput = synchronized(dataLock) {
-            audioBuffer.getLastData(AUDIO_WINDOW_SIZE)
-        }
-
-        val result = synchronized(classifierLock) {
-            modelRunner?.runClassifier(imuInput, audioInput)
+        val probabilities = synchronized(classifierLock) {
+            classifier?.run(input)
         } ?: return
-        val classIndex = result.indices.maxByOrNull { result[it] } ?: return
+        val classIndex = probabilities.indices.maxByOrNull { probabilities[it] } ?: return
         synchronized(dataLock) {
             classVoteCounts[classIndex] += 1
-            for (index in result.indices) {
-                probabilitySums[index] += result[index]
+            for (index in probabilities.indices) {
+                probabilitySums[index] += probabilities[index]
             }
             predictionCount += 1
         }
     }
 
-    private fun emitEntity(
-        timestamp: Long,
-        classIndex: Int,
-        probabilities: List<Int>,
-    ) {
-        val received = System.currentTimeMillis()
+    private fun emitAggregatedEvent(timestamp: Long) {
+        val (classIndex, averaged) = synchronized(dataLock) {
+            if (predictionCount == 0) return
+            val votedIndex = classVoteCounts.indices.maxByOrNull { classVoteCounts[it] } ?: return
+            votedIndex to FloatArray(NUM_CLASSES) { probabilitySums[it] / predictionCount }
+        }
+        val probabilities = scaleProbabilitiesToThousand(averaged)
         val entity = Entity(
-            received = received,
+            received = System.currentTimeMillis(),
             timestamp = timestamp,
             classIndex = classIndex,
-            score = classIndex.let { probabilities.getOrElse(it) { -1 } },
+            score = probabilities.getOrElse(classIndex) { -1 },
             probabilities = probabilities
         )
         listeners.forEach { it.invoke(entity) }
     }
 
-    private fun emitAggregatedEvent(timestamp: Long) {
-        val averagedProbabilities = synchronized(dataLock) {
-            if (predictionCount == 0) {
-                return
-            }
-
-            FloatArray(NUM_CLASSES) { index ->
-                probabilitySums[index] / predictionCount.toFloat()
-            }
-        }
-
-        val classIndex = classVoteCounts.indices.maxByOrNull { classVoteCounts[it] } ?: return
-        val scaledProbabilities = scaleProbabilitiesToThousand(averagedProbabilities)
-        emitEntity(
-            timestamp = timestamp,
-            classIndex = classIndex,
-            probabilities = scaledProbabilities
-        )
+    private fun resetWindows() {
+        classifierWindow.clear()
+        eventWindow.clear()
+        movingAvgWindow.clear()
+        lastClassificationTimestamp = Long.MIN_VALUE
     }
 
     private fun resetEventAggregation() {
         classVoteCounts.fill(0)
         probabilitySums.fill(0f)
         predictionCount = 0
+    }
+
+    private fun flatten(frames: Collection<IMUSensor.Entity>): FloatArray {
+        val out = FloatArray(frames.size * CHANNELS)
+        var offset = 0
+        frames.forEach { frame ->
+            out[offset++] = frame.accX
+            out[offset++] = frame.accY
+            out[offset++] = frame.accZ
+            out[offset++] = frame.gyroX
+            out[offset++] = frame.gyroY
+            out[offset++] = frame.gyroZ
+        }
+        return out
+    }
+
+    private fun normalizeForDetector(buffer: FloatArray) {
+        for (index in buffer.indices) {
+            val channel = index % CHANNELS
+            val step1 = 1f + (buffer[index] - NORM_P_MAX[channel]) * 2f / (NORM_P_MAX[channel] - NORM_P_MIN[channel])
+            buffer[index] = (step1 - NORM_P_MEAN[channel]) / NORM_P_STD[channel]
+        }
+    }
+
+    private fun normalizeForClassifier(buffer: FloatArray) {
+        for (index in buffer.indices) {
+            val channel = index % CHANNELS
+            buffer[index] = (buffer[index] - CNN_MEAN[channel]) / CNN_STD[channel]
+        }
     }
 
     private fun scaleProbabilitiesToThousand(probabilities: FloatArray): List<Int> {
@@ -457,89 +332,52 @@ class GestureSensor(
         return base
     }
 
-    private fun normalize(buffer: FloatArray) {
-        for (index in buffer.indices) {
-            val channel = index % CHANNELS
-            val step1 = 1f + (buffer[index] - NORM_P_MAX[channel]) * 2f / (NORM_P_MAX[channel] - NORM_P_MIN[channel])
-            buffer[index] = (step1 - NORM_P_MEAN[channel]) / NORM_P_STD[channel]
-        }
-    }
-
-    private class WatchHarClassifier(
-        context: Context,
-        numThreads: Int,
-    ) {
-        private val interpreterOptions = Interpreter.Options().apply {
-            setNumThreads(numThreads)
-            setUseXNNPACK(true)
-        }
-
-        private val imuInterpreter = Interpreter(loadModelFile(context, IMU_ENCODER_MODEL), interpreterOptions)
-        private val melInterpreter = Interpreter(loadModelFile(context, MEL_PREPROCESS_MODEL), interpreterOptions)
-        private val audioInterpreter = Interpreter(loadModelFile(context, AUDIO_ENCODER_MODEL), interpreterOptions)
-        private val fusionInterpreter = Interpreter(loadModelFile(context, FEATURE_FUSION_MODEL), interpreterOptions)
-
-        private val imuInputBuffer = ByteBuffer.allocateDirect(IMU_INPUT_BYTES).order(ByteOrder.nativeOrder())
-        private val imuInputFloats = imuInputBuffer.asFloatBuffer()
-        private val imuOutputBuffer = ByteBuffer.allocateDirect(IMU_OUTPUT_BYTES).order(ByteOrder.nativeOrder())
-        private val melInputBuffer = ByteBuffer.allocateDirect(MEL_INPUT_BYTES).order(ByteOrder.nativeOrder())
-        private val melOutputBuffer = ByteBuffer.allocateDirect(MEL_OUTPUT_BYTES).order(ByteOrder.nativeOrder())
-        private val audioOutputBuffer = ByteBuffer.allocateDirect(AUDIO_OUTPUT_BYTES).order(ByteOrder.nativeOrder())
-        private val fusionOutputBuffer = ByteBuffer.allocateDirect(FUSION_OUTPUT_BYTES).order(ByteOrder.nativeOrder())
-        private val resultBuffer = FloatArray(NUM_CLASSES)
-
-        @Synchronized
-        fun runClassifier(imuData: FloatArray, audioData: ShortArray): FloatArray {
-            imuInputBuffer.rewind()
-            imuInputFloats.rewind()
-            imuOutputBuffer.rewind()
-            imuInputFloats.put(imuData)
-            imuInterpreter.run(imuInputBuffer, imuOutputBuffer)
-
-            melInputBuffer.rewind()
-            for (sample in audioData) {
-                melInputBuffer.putFloat(sample.toFloat() / 32768f)
+    private class CnnClassifier(context: Context, numThreads: Int) {
+        private val interpreter = Interpreter(
+            loadModelFile(context, CLASSIFIER_MODEL),
+            Interpreter.Options().apply {
+                setNumThreads(numThreads)
+                setUseXNNPACK(true)
             }
-            melInputBuffer.rewind()
-            melOutputBuffer.rewind()
-            melInterpreter.run(melInputBuffer, melOutputBuffer)
+        )
+        private val inputBuffer = ByteBuffer
+            .allocateDirect(CLASSIFIER_WINDOW_FRAMES * CHANNELS * Float.SIZE_BYTES)
+            .order(ByteOrder.nativeOrder())
+        private val outputBuffer = ByteBuffer
+            .allocateDirect(NUM_CLASSES * Float.SIZE_BYTES)
+            .order(ByteOrder.nativeOrder())
+        private val logits = FloatArray(NUM_CLASSES)
 
-            melOutputBuffer.rewind()
-            audioOutputBuffer.rewind()
-            audioInterpreter.run(melOutputBuffer, audioOutputBuffer)
-
-            imuOutputBuffer.rewind()
-            audioOutputBuffer.rewind()
-            fusionOutputBuffer.rewind()
-            val outputs: MutableMap<Int, Any> = hashMapOf(0 to fusionOutputBuffer)
-            fusionInterpreter.runForMultipleInputsOutputs(
-                arrayOf(imuOutputBuffer, audioOutputBuffer),
-                outputs
-            )
-
-            fusionOutputBuffer.rewind()
-            fusionOutputBuffer.asFloatBuffer().get(resultBuffer)
-            softmax(resultBuffer)
-            return resultBuffer.copyOf()
+        init {
+            val input = interpreter.getInputTensor(0)
+            val output = interpreter.getOutputTensor(0)
+            require(input.shape().contentEquals(intArrayOf(1, CLASSIFIER_WINDOW_FRAMES, CHANNELS)) &&
+                input.dataType() == DataType.FLOAT32
+            ) { "Unexpected gesture CNN input: ${input.shape().contentToString()} ${input.dataType()}" }
+            require(output.shape().contentEquals(intArrayOf(1, NUM_CLASSES)) &&
+                output.dataType() == DataType.FLOAT32
+            ) { "Unexpected gesture CNN output: ${output.shape().contentToString()} ${output.dataType()}" }
         }
 
-        fun close() {
-            imuInterpreter.close()
-            melInterpreter.close()
-            audioInterpreter.close()
-            fusionInterpreter.close()
+        /** Returns softmax probabilities; the model itself outputs logits. */
+        fun run(window: FloatArray): FloatArray {
+            inputBuffer.rewind()
+            inputBuffer.asFloatBuffer().put(window)
+            outputBuffer.rewind()
+            interpreter.run(inputBuffer, outputBuffer)
+            outputBuffer.rewind()
+            outputBuffer.asFloatBuffer().get(logits)
+            return softmax(logits)
         }
 
-        private fun softmax(logits: FloatArray) {
-            val maxValue = logits.max()
-            var sum = 0f
-            for (index in logits.indices) {
-                logits[index] = kotlin.math.exp((logits[index] - maxValue).toDouble()).toFloat()
-                sum += logits[index]
-            }
-            for (index in logits.indices) {
-                logits[index] /= sum
-            }
+        fun close() = interpreter.close()
+
+        private fun softmax(values: FloatArray): FloatArray {
+            val max = values.max()
+            val out = FloatArray(values.size) { kotlin.math.exp(values[it] - max) }
+            val sum = out.sum()
+            for (index in out.indices) out[index] /= sum
+            return out
         }
     }
 }
