@@ -22,8 +22,14 @@ class SensorCsvReader<T : BaseEntity>(
     excludedColumns: Set<String> = emptySet()
 ) {
     companion object {
-        /** Max rows per chunk. 50k rows of 100 Hz data is ~8 minutes. */
-        const val CHUNK_MAX_ROWS = 50_000
+        /**
+         * Max rows per chunk: ~42 minutes of 100 Hz data, ~6 MB gzipped. Measured on a Galaxy S23+
+         * (ChunkSizeBenchmark): a chunk in flight costs ~0.18 MB of heap per 1k rows over a ~55 MB
+         * baseline, against a 256 MB app heap limit — fine one sensor at a time, which is how cold
+         * uploads run. Larger chunks were no faster, and a 12 MB file risks the 60 s request
+         * timeout on a weak (~1 Mbps) connection.
+         */
+        const val CHUNK_MAX_ROWS = 250_000
 
         /** Max uncompressed CSV characters per chunk, for sensors with very wide rows. */
         const val CHUNK_MAX_CHARS = 16 * 1024 * 1024

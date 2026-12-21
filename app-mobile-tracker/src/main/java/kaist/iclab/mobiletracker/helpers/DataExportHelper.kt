@@ -23,7 +23,8 @@ import java.util.zip.ZipOutputStream
  * Each sensor's CSV is written by the same [kaist.iclab.mobiletracker.db.obx.SensorCsvReader] the
  * cold-storage upload uses, with every column kept (`event_id` and `uuid` included, as this is a
  * full local backup): the same column names as the Postgres tables, epoch-millis timestamps, and
- * rows sorted by timestamp within each 50k-row chunk.
+ * rows sorted by timestamp within each chunk of
+ * [kaist.iclab.mobiletracker.db.obx.SensorCsvReader.CHUNK_MAX_ROWS] rows.
  *
  * Holds the application [Context] (injected via DI) so callers such as ViewModels don't need to
  * keep a Context reference of their own.

@@ -558,20 +558,25 @@ class DataUploadService : LifecycleService(), KoinComponent {
                     } else {
                         upToDateSensors.add(displayName)
                     }
-
-                    // Cold storage runs alongside, on its own cursor. Only full files go up here
-                    // (plus part-filled ones once old enough); its outcome is logged rather than
-                    // added to the summary, which reports the row upload.
-                    if (sensorDataUploader.hasColdDataToUpload(sensorId)) {
-                        val cold = sensorDataUploader.uploadColdStorage(sensorId, flushPartial = false)
-                        if (cold.isError) {
-                            Log.e(TAG, "Cold storage upload failed for $sensorId", cold.error)
-                        }
-                    }
                 }
             }
 
             sensorJobs.awaitAll()
+
+            // Cold storage after the row upload, one sensor at a time: each phone then holds at
+            // most one file in memory (a chunk is ~0.18 MB of heap per 1k rows) and keeps at most
+            // one cold upload open against the server. The cost is speed when catching up on a big
+            // backlog: in ChunkSizeBenchmark, 3 sensors x 1M rows took ~105 s this way vs ~45 s in
+            // parallel (same total CPU work, on one core instead of several). Only full files go up
+            // here (plus part-filled ones once old enough); outcomes are logged rather than added to
+            // the summary, which reports the row upload.
+            for (sensorId in allSensorIds) {
+                if (!sensorDataUploader.hasColdDataToUpload(sensorId)) continue
+                val cold = sensorDataUploader.uploadColdStorage(sensorId, flushPartial = false)
+                if (cold.isError) {
+                    Log.e(TAG, "Cold storage upload failed for $sensorId", cold.error)
+                }
+            }
         }
     }
 
