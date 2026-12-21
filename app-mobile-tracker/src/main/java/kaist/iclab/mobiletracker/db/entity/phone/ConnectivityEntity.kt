@@ -3,7 +3,6 @@ package kaist.iclab.mobiletracker.db.entity.phone
 import io.objectbox.annotation.Entity
 import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
-import kaist.iclab.mobiletracker.db.entity.CsvSerializable
 import kaist.iclab.mobiletracker.db.entity.RecordSerializable
 import kaist.iclab.mobiletracker.db.obx.CommaJoinedListSerializer
 import kaist.iclab.mobiletracker.repository.SensorRecord
@@ -13,7 +12,7 @@ import java.util.UUID
 
 @Entity
 @Serializable
-class ConnectivityEntity : BaseEntity, CsvSerializable, RecordSerializable {
+class ConnectivityEntity : BaseEntity, RecordSerializable {
     @SerialName("network_type")
     var networkType: String = ""
 
@@ -47,12 +46,6 @@ class ConnectivityEntity : BaseEntity, CsvSerializable, RecordSerializable {
         this.hasInternet = hasInternet
         this.transportTypes = transportTypes
     }
-
-    override fun csvHeader() =
-        "eventId,uuid,received,timestamp,networkType,isConnected,hasInternet,transportTypes"
-
-    override fun toCsvRow() =
-        "$eventId,$uuid,$received,$timestamp,$networkType,$isConnected,$hasInternet,$transportTypes"
 
     override fun toRecord() = SensorRecord(
         id = id,

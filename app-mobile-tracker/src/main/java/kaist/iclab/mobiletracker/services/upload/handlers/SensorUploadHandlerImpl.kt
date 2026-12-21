@@ -3,7 +3,6 @@ package kaist.iclab.mobiletracker.services.upload.handlers
 import android.util.Log
 import kaist.iclab.mobiletracker.Constants
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
-import kaist.iclab.mobiletracker.db.entity.CsvSerializable
 import kaist.iclab.mobiletracker.db.obx.SensorStore
 import kaist.iclab.mobiletracker.db.obx.SupabaseJson
 import kaist.iclab.mobiletracker.repository.AppError
@@ -33,7 +32,7 @@ class SensorUploadHandlerImpl<T>(
     override val isCampaignGated: Boolean = true,
     private val supabaseColumns: Set<String>? = null,
     private val insertOnly: Boolean = false
-) : SensorUploadHandler where T : BaseEntity, T : CsvSerializable {
+) : SensorUploadHandler where T : BaseEntity {
 
     override val displayName: String get() = sensorName
 
@@ -142,16 +141,6 @@ class SensorUploadHandlerImpl<T>(
     override suspend fun pruneData(beforeTimestamp: Long) {
         store.removeBefore(beforeTimestamp)
     }
-
-    override suspend fun getRecordCount(): Int = store.count()
-
-    override suspend fun getRecordsPaginated(limit: Int, offset: Int): List<Any> =
-        store.recordsAfter(0L, true, limit, offset)
-
-    override fun getCsvHeader(): String = store.newInstance().csvHeader()
-
-    @Suppress("UNCHECKED_CAST")
-    override fun recordToCsvRow(record: Any): String = (record as T).toCsvRow()
 
     private companion object {
         const val TAG = "SensorUploadHandler"

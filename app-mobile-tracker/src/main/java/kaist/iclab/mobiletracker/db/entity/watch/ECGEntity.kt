@@ -3,7 +3,6 @@ package kaist.iclab.mobiletracker.db.entity.watch
 import io.objectbox.annotation.Entity
 import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
-import kaist.iclab.mobiletracker.db.entity.CsvSerializable
 import kaist.iclab.mobiletracker.db.entity.RecordSerializable
 import kaist.iclab.mobiletracker.repository.SensorRecord
 import kotlinx.serialization.SerialName
@@ -11,7 +10,7 @@ import kotlinx.serialization.Serializable
 
 @Entity
 @Serializable
-class ECGEntity : BaseEntity, CsvSerializable, RecordSerializable {
+class ECGEntity : BaseEntity, RecordSerializable {
     @SerialName("ecg_mv")
     var ecgMv: Float = 0f
 
@@ -53,12 +52,6 @@ class ECGEntity : BaseEntity, CsvSerializable, RecordSerializable {
         this.maxThresholdMv = maxThresholdMv
         this.minThresholdMv = minThresholdMv
     }
-
-    override fun csvHeader() =
-        "eventId,uuid,received,timestamp,ecgMv,leadOff,sequence,ppgGreen,maxThresholdMv,minThresholdMv"
-
-    override fun toCsvRow() =
-        "$eventId,$uuid,$received,$timestamp,$ecgMv,$leadOff,$sequence,$ppgGreen,$maxThresholdMv,$minThresholdMv"
 
     override fun toRecord() = SensorRecord(
         id = id,

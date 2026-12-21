@@ -3,7 +3,6 @@ package kaist.iclab.mobiletracker.db.entity.phone
 import io.objectbox.annotation.Entity
 import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
-import kaist.iclab.mobiletracker.db.entity.CsvSerializable
 import kaist.iclab.mobiletracker.db.entity.RecordSerializable
 import kaist.iclab.mobiletracker.repository.SensorRecord
 import kotlinx.serialization.SerialName
@@ -13,7 +12,7 @@ import java.util.UUID
 
 @Entity
 @Serializable
-class VADEntity : BaseEntity, CsvSerializable, RecordSerializable {
+class VADEntity : BaseEntity, RecordSerializable {
     @SerialName("is_speech")
     var isSpeech: Boolean = false
 
@@ -41,12 +40,6 @@ class VADEntity : BaseEntity, CsvSerializable, RecordSerializable {
         this.speechProbability = speechProbability
         this.inferenceTimeMs = inferenceTimeMs
     }
-
-    override fun csvHeader() =
-        "eventId,uuid,received,timestamp,isSpeech,speechProbability,inferenceTimeMs"
-
-    override fun toCsvRow() =
-        "$eventId,$uuid,$received,$timestamp,$isSpeech,$speechProbability,$inferenceTimeMs"
 
     override fun toRecord() = SensorRecord(
         id = id,

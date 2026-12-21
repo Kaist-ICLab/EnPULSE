@@ -9,6 +9,7 @@ import kaist.iclab.mobiletracker.repository.CampaignSensorRepository
 import kaist.iclab.mobiletracker.repository.Result
 import kaist.iclab.mobiletracker.repository.SensorUploadOutcome
 import kaist.iclab.mobiletracker.services.SyncTimestampService
+import kaist.iclab.mobiletracker.services.upload.cold.ColdStorageUploader
 import kaist.iclab.mobiletracker.services.upload.handlers.SensorUploadHandler
 import kaist.iclab.mobiletracker.services.upload.handlers.SensorUploadHandlerRegistry
 import kaist.iclab.mobiletracker.utils.SupabaseSessionHelper
@@ -21,13 +22,15 @@ class SensorDataUploader(
     private val handlerRegistry: SensorUploadHandlerRegistry,
     private val supabaseHelper: SupabaseHelper,
     private val syncTimestampService: SyncTimestampService,
-    private val campaignSensorRepository: CampaignSensorRepository
+    private val campaignSensorRepository: CampaignSensorRepository,
+    private val coldStorageUploader: ColdStorageUploader
 ) {
     companion object {
         private const val TAG = "SensorDataUploader"
     }
 
     private val uploadLocks = PerKeyLock()
+    private val coldLocks = PerKeyLock()
 
     /**
      * Whether [sensorId] should upload: it's part of the currently joined campaign's active sensor
@@ -61,6 +64,59 @@ class SensorDataUploader(
         // A full sync and a manual upload can target one sensor at once. Taking turns stops them
         // sending the same rows and overwriting each other's upload position.
         uploadLocks.withLock(sensorId) { uploadWithLockHeld(sensorId, onBatchUploaded) }
+
+    /** Whether [sensorId] is written to cold storage at all (survey responses and webapp logs aren't). */
+    fun supportsColdStorage(sensorId: String): Boolean = coldStorageUploader.supports(sensorId)
+
+    /** Whether [sensorId] has rows not yet in cold storage. */
+    fun hasColdDataToUpload(sensorId: String): Boolean =
+        isSensorActive(sensorId) && coldStorageUploader.hasPendingRows(sensorId)
+
+    /** Files [uploadColdStorage] is expected to write for [sensorId], to size the progress bar. */
+    fun pendingColdFileCount(sensorId: String): Int =
+        if (isSensorActive(sensorId)) coldStorageUploader.pendingFileCount(sensorId) else 0
+
+    /**
+     * Writes [sensorId]'s pending rows to cold storage (see [ColdStorageUploader]). Independent of
+     * [uploadSensorData]: its own cursor and its own lock, so the two can run side by side.
+     *
+     * @param flushPartial Also upload the last, not-yet-full chunk regardless of its age — true for
+     * a manual upload, where the expectation is that everything on the phone gets uploaded.
+     * @param onFileUploaded Invoked after each file lands, to advance a progress bar.
+     */
+    suspend fun uploadColdStorage(
+        sensorId: String,
+        flushPartial: Boolean,
+        onFileUploaded: suspend () -> Unit = {}
+    ): SensorUploadOutcome = coldLocks.withLock(sensorId) {
+        if (!coldStorageUploader.supports(sensorId)) return@withLock SensorUploadOutcome.UP_TO_DATE
+        val initialized =
+            withTimeoutOrNull(Constants.Network.AUTH_AWAIT_INITIALIZATION_TIMEOUT_MS.milliseconds) {
+                supabaseHelper.supabaseClient.auth.awaitInitialization()
+            } != null
+        if (!initialized) {
+            return@withLock SensorUploadOutcome(
+                0, 0, isUpToDate = false, error = IllegalStateException("Auth session not ready")
+            )
+        }
+        val userUuid = getUserUuid() ?: return@withLock SensorUploadOutcome(
+            0, 0, isUpToDate = false, error = IllegalStateException("User not logged in")
+        )
+        try {
+            val outcome = coldStorageUploader.upload(sensorId, userUuid, flushPartial, onFileUploaded)
+            outcome.error?.let { Log.w(TAG, "Cold storage upload failed for $sensorId", it) }
+            SensorUploadOutcome(
+                succeededCount = outcome.rows,
+                attemptedCount = outcome.attemptedRows,
+                isUpToDate = outcome.attemptedRows == 0 && outcome.error == null,
+                error = outcome.error
+            )
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.e(TAG, "Cold storage upload crashed for $sensorId: ${e.message}", e)
+            SensorUploadOutcome(0, 0, isUpToDate = false, error = e)
+        }
+    }
 
     private suspend fun uploadWithLockHeld(
         sensorId: String,
@@ -217,8 +273,7 @@ class SensorDataUploader(
         return try {
             val handler = handlerRegistry.getHandler(sensorId) ?: return false
             val lastUploadCursor = syncTimestampService.getUploadCursor(sensorId)
-            val hasData = handler.hasDataToUpload(lastUploadCursor)
-            hasData
+            handler.hasDataToUpload(lastUploadCursor)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.e(TAG, "Error checking data availability for sensor $sensorId: ${e.message}", e)

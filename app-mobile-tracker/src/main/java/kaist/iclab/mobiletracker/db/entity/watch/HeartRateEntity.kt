@@ -3,7 +3,6 @@ package kaist.iclab.mobiletracker.db.entity.watch
 import io.objectbox.annotation.Entity
 import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
-import kaist.iclab.mobiletracker.db.entity.CsvSerializable
 import kaist.iclab.mobiletracker.db.entity.RecordSerializable
 import kaist.iclab.mobiletracker.repository.SensorRecord
 import kotlinx.serialization.SerialName
@@ -18,7 +17,7 @@ import kotlinx.serialization.Serializable
  */
 @Entity
 @Serializable
-class HeartRateEntity : BaseEntity, CsvSerializable, RecordSerializable {
+class HeartRateEntity : BaseEntity, RecordSerializable {
     var hr: Int = 0
 
     @SerialName("hr_status")
@@ -48,13 +47,6 @@ class HeartRateEntity : BaseEntity, CsvSerializable, RecordSerializable {
         this.hrStatus = hrStatus
         this.ibi = ibi
         this.ibiStatus = ibiStatus
-    }
-
-    override fun csvHeader() = "eventId,uuid,received,timestamp,hr,hrStatus,ibi,ibiStatus"
-    override fun toCsvRow(): String {
-        val escapedIbi = ibi.joinToString(",").replace("\"", "\"\"")
-        val escapedIbiStatus = ibiStatus.joinToString(",").replace("\"", "\"\"")
-        return "$eventId,$uuid,$received,$timestamp,$hr,$hrStatus,\"[$escapedIbi]\",\"[$escapedIbiStatus]\""
     }
 
     override fun toRecord() = SensorRecord(

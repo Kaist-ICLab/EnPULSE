@@ -3,7 +3,6 @@ package kaist.iclab.mobiletracker.db.entity.phone
 import io.objectbox.annotation.Entity
 import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
-import kaist.iclab.mobiletracker.db.entity.CsvSerializable
 import kaist.iclab.mobiletracker.db.entity.RecordSerializable
 import kaist.iclab.mobiletracker.repository.SensorRecord
 import kotlinx.serialization.SerialName
@@ -12,7 +11,7 @@ import java.util.UUID
 
 @Entity
 @Serializable
-class ActivityRecognitionEntity : BaseEntity, CsvSerializable, RecordSerializable {
+class ActivityRecognitionEntity : BaseEntity, RecordSerializable {
     @SerialName("elapsed_realtime_millis")
     var elapsedRealtimeMillis: Long = 0
 
@@ -40,14 +39,6 @@ class ActivityRecognitionEntity : BaseEntity, CsvSerializable, RecordSerializabl
         this.activityType = activityType
         this.score = score
         this.probabilities = probabilities
-    }
-
-    override fun csvHeader() =
-        "eventId,uuid,received,timestamp,elapsedRealtimeMillis,activityType,score,probabilities"
-
-    override fun toCsvRow(): String {
-        val escapedProbs = probabilities.joinToString("|").replace("\"", "\"\"")
-        return "$eventId,$uuid,$received,$timestamp,$elapsedRealtimeMillis,$activityType,$score,\"$escapedProbs\""
     }
 
     override fun toRecord() = SensorRecord(

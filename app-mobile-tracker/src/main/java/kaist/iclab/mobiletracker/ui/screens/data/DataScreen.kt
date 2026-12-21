@@ -99,6 +99,7 @@ fun DataScreen(
     }
 
     var showUploadConfirm by remember { mutableStateOf(false) }
+    var showColdUploadConfirm by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var hideZeroData by remember { mutableStateOf(true) }
 
@@ -214,6 +215,7 @@ fun DataScreen(
                                     isDeleting = uiState.isDeleting,
                                     isExporting = uiState.isExporting,
                                     onUploadClick = { showUploadConfirm = true },
+                                    onColdUploadClick = { showColdUploadConfirm = true },
                                     onDeleteClick = { showDeleteConfirm = true },
                                     onExportClick = { viewModel.exportAllToCsv() }
                                 )
@@ -318,6 +320,32 @@ fun DataScreen(
                 isPrimary = false
             ),
             onDismiss = { showUploadConfirm = false }
+        )
+    }
+
+    if (showColdUploadConfirm) {
+        PopupDialog(
+            title = stringResource(R.string.data_upload_cold_storage_confirm),
+            content = {
+                Text(
+                    text = stringResource(R.string.data_upload_cold_storage_message),
+                    fontSize = Dimens.FontSizeBody,
+                    color = AppColors.TextPrimary
+                )
+            },
+            primaryButton = DialogButtonConfig(
+                text = stringResource(R.string.logout_confirm),
+                onClick = {
+                    viewModel.uploadAllToColdStorage()
+                    showColdUploadConfirm = false
+                }
+            ),
+            secondaryButton = DialogButtonConfig(
+                text = stringResource(R.string.logout_close),
+                onClick = { showColdUploadConfirm = false },
+                isPrimary = false
+            ),
+            onDismiss = { showColdUploadConfirm = false }
         )
     }
 
@@ -452,6 +480,7 @@ private fun SummaryCard(
     isDeleting: Boolean,
     isExporting: Boolean,
     onUploadClick: () -> Unit,
+    onColdUploadClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onExportClick: () -> Unit
 ) {
@@ -549,6 +578,35 @@ private fun SummaryCard(
                             fontSize = Dimens.FontSizeSmall
                         )
                     }
+                }
+
+                Spacer(modifier = Modifier.height(Dimens.SpacingSmall))
+
+                // Cold storage upload (Full width) — files in Storage, separate from row upload
+                Button(
+                    onClick = onColdUploadClick,
+                    enabled = !isUploading && !isDeleting,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(Dimens.ButtonHeightSmall),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AppColors.PrimaryColor,
+                        contentColor = AppColors.White,
+                        disabledContainerColor = AppColors.TextSecondary.copy(alpha = 0.3f),
+                        disabledContentColor = AppColors.TextSecondary
+                    ),
+                    shape = RoundedCornerShape(Dimens.ButtonCornerRadiusSmall),
+                    contentPadding = PaddingValues(
+                        horizontal = Dimens.SpacingMedium,
+                        vertical = 0.dp
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.data_upload_cold_storage),
+                        fontSize = Dimens.FontSizeSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(Dimens.SpacingSmall))

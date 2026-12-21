@@ -10,6 +10,7 @@ import kaist.iclab.mobiletracker.repository.SensorInfo
 import kaist.iclab.mobiletracker.services.SyncTimestampService
 import kaist.iclab.mobiletracker.services.upload.DataUploadService
 import kaist.iclab.mobiletracker.services.upload.DataUploadState
+import kaist.iclab.mobiletracker.services.upload.UploadTarget
 import kaist.iclab.mobiletracker.services.upload.SensorUploadResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -179,7 +180,12 @@ class DataViewModel(
      * upload path auto-sync uses, so it runs without blocking the UI. Progress and the
      * completion summary arrive through [observeUploadService].
      */
-    fun uploadAllData() {
+    fun uploadAllData() = uploadAll(UploadTarget.ROWS)
+
+    /** Same as [uploadAllData], but writes cold-storage files instead of Postgres rows. */
+    fun uploadAllToColdStorage() = uploadAll(UploadTarget.COLD_STORAGE)
+
+    private fun uploadAll(target: UploadTarget) {
         if (DataUploadService.uploadState.value is DataUploadState.InProgress) return
 
         viewModelScope.launch {
@@ -189,7 +195,7 @@ class DataViewModel(
                 return@launch
             }
 
-            DataUploadService.start(context, sensorsToUpload.map { it.sensorId })
+            DataUploadService.start(context, sensorsToUpload.map { it.sensorId }, target)
         }
     }
 

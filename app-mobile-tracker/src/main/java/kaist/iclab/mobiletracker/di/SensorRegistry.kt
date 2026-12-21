@@ -4,7 +4,6 @@ import kaist.iclab.mobiletracker.Constants
 import kaist.iclab.mobiletracker.config.AppConfig
 import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
-import kaist.iclab.mobiletracker.db.entity.CsvSerializable
 import kaist.iclab.mobiletracker.db.entity.RecordSerializable
 import kaist.iclab.mobiletracker.db.entity.common.LocationEntity
 import kaist.iclab.mobiletracker.db.entity.phone.ActivityRecognitionEntity
@@ -34,6 +33,7 @@ import kaist.iclab.mobiletracker.db.entity.watch.WatchGestureEntity
 import kaist.iclab.mobiletracker.db.entity.watch.WatchIMUEntity
 import kaist.iclab.mobiletracker.db.entity.watch.WatchStressEntity
 import kaist.iclab.mobiletracker.db.obx.PhoneSensorStore
+import kaist.iclab.mobiletracker.db.obx.SensorCsvReader
 import kaist.iclab.mobiletracker.db.obx.SensorStore
 import kaist.iclab.mobiletracker.db.obx.SensorStores
 import kaist.iclab.mobiletracker.db.obx.SupabaseJson
@@ -82,7 +82,7 @@ class SensorDescriptor<T>(
      * Null sends the whole entity as an upsert.
      */
     val insertOnlyColumns: Set<String>? = null
-) where T : BaseEntity, T : CsvSerializable, T : RecordSerializable {
+) where T : BaseEntity, T : RecordSerializable {
     fun toDataHandler(): SensorDataHandler = GenericSensorDataHandler(
         sensorId = sensorId,
         displayName = displayName,
@@ -105,6 +105,9 @@ class SensorDescriptor<T>(
             supabaseColumns = insertOnlyColumns,
             insertOnly = insertOnlyColumns != null
         )
+
+    fun toCsvReader(excludedColumns: Set<String> = emptySet()): SensorCsvReader<T> =
+        SensorCsvReader(store, serializer, excludedColumns)
 
     fun toPhoneSensorStore(): PhoneSensorStore<T>? =
         fromSensorEntity?.let { PhoneSensorStore(store, it) }

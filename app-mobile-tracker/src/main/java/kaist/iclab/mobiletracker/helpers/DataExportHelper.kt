@@ -4,14 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.core.content.FileProvider
-import kaist.iclab.mobiletracker.services.upload.handlers.SensorUploadHandler
-import kaist.iclab.mobiletracker.services.upload.handlers.SensorUploadHandlerRegistry
+import kaist.iclab.mobiletracker.di.SensorDescriptor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
-import java.io.FileWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -22,16 +20,20 @@ import java.util.zip.ZipOutputStream
  * Helper class to export all sensor data from the ObjectBox database to a ZIP file containing CSVs.
  * This provides a manual backup flow for researchers.
  *
+ * Each sensor's CSV is written by the same [kaist.iclab.mobiletracker.db.obx.SensorCsvReader] the
+ * cold-storage upload uses, with every column kept (`event_id` and `uuid` included, as this is a
+ * full local backup): the same column names as the Postgres tables, epoch-millis timestamps, and
+ * rows sorted by timestamp within each 50k-row chunk.
+ *
  * Holds the application [Context] (injected via DI) so callers such as ViewModels don't need to
  * keep a Context reference of their own.
  */
 class DataExportHelper(
     private val context: Context,
-    private val handlerRegistry: SensorUploadHandlerRegistry
+    private val descriptors: List<SensorDescriptor<*>>
 ) {
     companion object {
         private const val TAG = "DataExportHelper"
-        private const val BATCH_SIZE = 1000
     }
 
     /**
@@ -47,13 +49,10 @@ class DataExportHelper(
 
         try {
             val csvFiles = mutableListOf<File>()
-            val handlers = handlerRegistry.getAllHandlers()
+            for (descriptor in descriptors) {
+                val csvFile = File(tempDir, "${descriptor.sensorId}.csv")
 
-            for (handler in handlers) {
-                val sensorId = handler.sensorId
-                val csvFile = File(tempDir, "${sensorId}.csv")
-
-                if (exportSensorToCsv(handler, csvFile)) {
+                if (exportSensorToCsv(descriptor, csvFile)) {
                     csvFiles.add(csvFile)
                 }
             }
@@ -85,36 +84,15 @@ class DataExportHelper(
         }
     }
 
-    private suspend fun exportSensorToCsv(
-        handler: SensorUploadHandler,
-        file: File
-    ): Boolean {
+    /** @return false when the sensor has no data (no file is kept) or the export failed. */
+    private fun exportSensorToCsv(descriptor: SensorDescriptor<*>, file: File): Boolean {
         return try {
-            val totalCount = handler.getRecordCount()
-            if (totalCount == 0) return false
-
-            withContext(Dispatchers.IO) {
-                FileWriter(file).use { writer ->
-                    // Write header
-                    writer.write(handler.getCsvHeader())
-                    writer.write("\n")
-
-                    var offset = 0
-                    while (offset < totalCount) {
-                        val records = handler.getRecordsPaginated(BATCH_SIZE, offset)
-                        if (records.isEmpty()) break
-
-                        for (record in records) {
-                            writer.write(handler.recordToCsvRow(record))
-                            writer.write("\n")
-                        }
-                        offset += BATCH_SIZE
-                    }
-                }
-            }
+            val reader = descriptor.toCsvReader()
+            if (!reader.store.hasDataWithIdAfter(0L)) return false
+            file.bufferedWriter(Charsets.UTF_8, 64 * 1024).use { reader.writeAll(it) }
             true
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to export sensor ${handler.sensorId}", e)
+            Log.e(TAG, "Failed to export sensor ${descriptor.sensorId}", e)
             false
         }
     }

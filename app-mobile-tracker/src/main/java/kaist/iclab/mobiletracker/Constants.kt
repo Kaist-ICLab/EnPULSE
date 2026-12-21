@@ -101,6 +101,22 @@ object Constants {
     }
 
     /**
+     * Cold storage: raw sensor rows uploaded as gzipped CSV files to Supabase Storage, one manifest
+     * row per file. See [kaist.iclab.mobiletracker.services.upload.cold.ColdStorageUploader].
+     */
+    object ColdStorage {
+        const val BUCKET = "sensor-data"
+        const val MANIFEST_TABLE = "cold_storage_file"
+
+        /**
+         * A partial chunk (below [kaist.iclab.mobiletracker.db.obx.SensorCsvReader]'s size caps) is
+         * only uploaded once its oldest row is at least this old, so slow sensors produce a file per
+         * hour instead of one per sync.
+         */
+        const val PARTIAL_CHUNK_MIN_AGE_MS = 60 * 60 * 1000L
+    }
+
+    /**
      * Notification Constants
      */
     object Notification {

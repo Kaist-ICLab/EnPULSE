@@ -3,7 +3,6 @@ package kaist.iclab.mobiletracker.db.entity.phone
 import io.objectbox.annotation.Entity
 import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
-import kaist.iclab.mobiletracker.db.entity.CsvSerializable
 import kaist.iclab.mobiletracker.db.entity.RecordSerializable
 import kaist.iclab.mobiletracker.db.obx.EpochMillisIsoSerializer
 import kaist.iclab.mobiletracker.db.obx.JsonStringElementSerializer
@@ -28,7 +27,7 @@ import java.util.UUID
  */
 @Entity
 @Serializable
-class SurveyResponseEntity : BaseEntity, CsvSerializable, RecordSerializable {
+class SurveyResponseEntity : BaseEntity, RecordSerializable {
     @SerialName("question_id")
     var questionId: Int = 0
 
@@ -77,10 +76,6 @@ class SurveyResponseEntity : BaseEntity, CsvSerializable, RecordSerializable {
         this.responseSubmissionTime = responseSubmissionTime
         this.responseJson = responseJson
     }
-
-    override fun csvHeader(): String = "eventId,uuid,received,deviceType,questionId,triggerTime,actualTriggerTime,surveyStartTime,responseSubmissionTime,responseJson"
-
-    override fun toCsvRow(): String = "$eventId,$uuid,$received,$deviceType,$questionId,$triggerTime,$actualTriggerTime,$surveyStartTime,$responseSubmissionTime,$responseJson"
 
     override fun toRecord() = SensorRecord(
         id = id,

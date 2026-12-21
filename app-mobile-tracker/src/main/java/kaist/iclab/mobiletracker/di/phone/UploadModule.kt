@@ -13,6 +13,7 @@ import kaist.iclab.mobiletracker.services.SyncTimestampService
 
 import kaist.iclab.mobiletracker.services.supabase.SupabaseBatchUploader
 import kaist.iclab.mobiletracker.services.upload.SensorDataUploader
+import kaist.iclab.mobiletracker.services.upload.cold.ColdStorageUploader
 import kaist.iclab.mobiletracker.services.upload.handlers.SensorUploadHandlerRegistry
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.qualifier.named
@@ -62,11 +63,20 @@ val uploadModule = module {
     }
 
     single {
+        ColdStorageUploader(
+            supabaseHelper = get(),
+            syncTimestampService = get(),
+            descriptors = get<List<SensorDescriptor<*>>>()
+        )
+    }
+
+    single {
         SensorDataUploader(
             handlerRegistry = get(),
             supabaseHelper = get(),
             syncTimestampService = get(),
-            campaignSensorRepository = get()
+            campaignSensorRepository = get(),
+            coldStorageUploader = get()
         )
     }
 }

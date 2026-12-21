@@ -68,7 +68,7 @@ val helperModule = module {
     single {
         DataExportHelper(
             context = androidContext(),
-            handlerRegistry = get()
+            descriptors = get()
         )
     }
 

@@ -32,6 +32,7 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Galaxy Watches and supported phones are ARM; bundling x86/x86_64 libraries only
         // inflated the APKs. armeabi-v7a stays for watches running a 32-bit userspace.
         ndk {

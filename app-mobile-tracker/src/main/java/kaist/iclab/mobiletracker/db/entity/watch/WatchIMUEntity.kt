@@ -3,7 +3,6 @@ package kaist.iclab.mobiletracker.db.entity.watch
 import io.objectbox.annotation.Entity
 import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
-import kaist.iclab.mobiletracker.db.entity.CsvSerializable
 import kaist.iclab.mobiletracker.db.entity.RecordSerializable
 import kaist.iclab.mobiletracker.repository.SensorRecord
 import kotlinx.serialization.Serializable
@@ -11,7 +10,7 @@ import java.util.Locale
 
 @Entity
 @Serializable
-class WatchIMUEntity : BaseEntity, CsvSerializable, RecordSerializable {
+class WatchIMUEntity : BaseEntity, RecordSerializable {
     var accX: Float = 0f
     var accY: Float = 0f
     var accZ: Float = 0f
@@ -43,10 +42,6 @@ class WatchIMUEntity : BaseEntity, CsvSerializable, RecordSerializable {
         this.gyroY = gyroY
         this.gyroZ = gyroZ
     }
-
-    override fun csvHeader() = "eventId,uuid,received,timestamp,accX,accY,accZ,gyroX,gyroY,gyroZ"
-    override fun toCsvRow() =
-        "$eventId,$uuid,$received,$timestamp,$accX,$accY,$accZ,$gyroX,$gyroY,$gyroZ"
 
     override fun toRecord() = SensorRecord(
         id = id,

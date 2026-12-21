@@ -222,6 +222,12 @@ open class SensorStore<T : BaseEntity>(
         box.query().greater(idProperty, afterId).order(idProperty).build()
             .use { it.find(0, limit.toLong()) }
 
+    /** Rows with [afterId] < id <= [upToId], ordered by id ascending, at most [limit] of them. */
+    fun recordsWithIdInRange(afterId: Long, upToId: Long, limit: Int): List<T> =
+        box.query().greater(idProperty, afterId).lessOrEqual(idProperty, upToId)
+            .order(idProperty).build()
+            .use { it.find(0, limit.toLong()) }
+
     fun newInstance(): T = entityClass.getDeclaredConstructor().newInstance()
 
     fun eventIdById(id: Long): String? = box.get(id)?.eventId

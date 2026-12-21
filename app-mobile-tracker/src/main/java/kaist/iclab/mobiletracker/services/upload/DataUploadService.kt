@@ -44,6 +44,15 @@ import org.koin.core.qualifier.named
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 
+/** Where a manual upload sends data. Auto-sync always does both. */
+enum class UploadTarget {
+    /** Row by row into each sensor's Postgres table. */
+    ROWS,
+
+    /** Gzipped CSV files in Supabase Storage (see ColdStorageUploader). */
+    COLD_STORAGE
+}
+
 /**
  * Current state of an in-flight upload, shared across triggers (manual "Upload Now" and
  * auto-sync) and observed by the UI to render a non-blocking progress indicator.
@@ -96,6 +105,7 @@ class DataUploadService : LifecycleService(), KoinComponent {
     companion object {
         private const val TAG = "DataUploadService"
         private const val EXTRA_SENSOR_IDS = "extra_sensor_ids"
+        private const val EXTRA_TARGET = "extra_target"
 
         private val _uploadState = MutableStateFlow<DataUploadState>(DataUploadState.Idle)
         val uploadState: StateFlow<DataUploadState> = _uploadState.asStateFlow()
@@ -142,9 +152,14 @@ class DataUploadService : LifecycleService(), KoinComponent {
          *
          * @param sensorIds Specific sensors to upload, e.g. from the "Upload Now" button. Pass
          * null for a full sync of every active sensor plus survey/MicroEMA responses, used by
-         * auto-sync.
+         * auto-sync, which uploads rows and cold storage both.
+         * @param target Where [sensorIds] are uploaded to; ignored for a full sync.
          */
-        fun start(context: Context, sensorIds: List<String>? = null): Deferred<Unit> {
+        fun start(
+            context: Context,
+            sensorIds: List<String>? = null,
+            target: UploadTarget = UploadTarget.ROWS
+        ): Deferred<Unit> {
             val deferred = CompletableDeferred<Unit>()
             val joinsRunInFlight = synchronized(lock) {
                 pendingCompletions.add(deferred)
@@ -158,6 +173,7 @@ class DataUploadService : LifecycleService(), KoinComponent {
             try {
                 val intent = Intent(context, DataUploadService::class.java).apply {
                     sensorIds?.let { putStringArrayListExtra(EXTRA_SENSOR_IDS, ArrayList(it)) }
+                    putExtra(EXTRA_TARGET, target.name)
                 }
                 ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
@@ -279,11 +295,14 @@ class DataUploadService : LifecycleService(), KoinComponent {
         }
 
         val requestedSensorIds = intent?.getStringArrayListExtra(EXTRA_SENSOR_IDS)
+        val target = intent?.getStringExtra(EXTRA_TARGET)
+            ?.let { runCatching { UploadTarget.valueOf(it) }.getOrNull() }
+            ?: UploadTarget.ROWS
         val tally = UploadTally()
         uploadJob = lifecycleScope.launch(Dispatchers.IO) {
             try {
                 if (requestedSensorIds != null) {
-                    runSelectedUpload(requestedSensorIds, tally)
+                    runSelectedUpload(requestedSensorIds, target, tally)
                 } else {
                     runFullSync(tally)
                 }
@@ -407,11 +426,25 @@ class DataUploadService : LifecycleService(), KoinComponent {
         }
     }
 
-    /** Uploads exactly the requested sensors, sequentially — mirrors the old "Upload Now" logic. */
-    private suspend fun runSelectedUpload(sensorIds: List<String>, tally: UploadTally) {
+    /**
+     * Uploads exactly the requested sensors to [target], sequentially — mirrors the old "Upload Now"
+     * logic. A cold-storage run also flushes each sensor's last part-filled file, so everything on
+     * the phone is uploaded.
+     */
+    private suspend fun runSelectedUpload(
+        requestedSensorIds: List<String>,
+        target: UploadTarget,
+        tally: UploadTally
+    ) {
         val results = tally.results
         val upToDateSensors = tally.upToDate
-        val progress = BatchProgress(sensorIds.sumOf { estimatedBatchesFor(it) })
+        val cold = target == UploadTarget.COLD_STORAGE
+        val sensorIds =
+            if (cold) requestedSensorIds.filter { sensorDataUploader.supportsColdStorage(it) }
+            else requestedSensorIds
+        val progress = BatchProgress(sensorIds.sumOf {
+            if (cold) sensorDataUploader.pendingColdFileCount(it) else estimatedBatchesFor(it)
+        })
 
         sensorIds.forEach { sensorId ->
             val displayName = localizedDisplayName(sensorId)
@@ -430,9 +463,14 @@ class DataUploadService : LifecycleService(), KoinComponent {
             }
 
             try {
-                val outcome = dataRepository.uploadSensorData(sensorId) {
+                val onStep: suspend () -> Unit = {
                     progress.advance()
                     updateProgress(displayName, progress)
+                }
+                val outcome = if (cold) {
+                    sensorDataUploader.uploadColdStorage(sensorId, flushPartial = true, onStep)
+                } else {
+                    dataRepository.uploadSensorData(sensorId, onStep)
                 }
                 if (outcome.isUpToDate) {
                     upToDateSensors.add(displayName)
@@ -519,6 +557,16 @@ class DataUploadService : LifecycleService(), KoinComponent {
                         )
                     } else {
                         upToDateSensors.add(displayName)
+                    }
+
+                    // Cold storage runs alongside, on its own cursor. Only full files go up here
+                    // (plus part-filled ones once old enough); its outcome is logged rather than
+                    // added to the summary, which reports the row upload.
+                    if (sensorDataUploader.hasColdDataToUpload(sensorId)) {
+                        val cold = sensorDataUploader.uploadColdStorage(sensorId, flushPartial = false)
+                        if (cold.isError) {
+                            Log.e(TAG, "Cold storage upload failed for $sensorId", cold.error)
+                        }
                     }
                 }
             }

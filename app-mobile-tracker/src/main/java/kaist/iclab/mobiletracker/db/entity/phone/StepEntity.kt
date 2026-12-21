@@ -3,7 +3,6 @@ package kaist.iclab.mobiletracker.db.entity.phone
 import io.objectbox.annotation.Entity
 import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
-import kaist.iclab.mobiletracker.db.entity.CsvSerializable
 import kaist.iclab.mobiletracker.db.entity.RecordSerializable
 import kaist.iclab.mobiletracker.repository.SensorRecord
 import kotlinx.serialization.Serializable
@@ -11,7 +10,7 @@ import java.util.UUID
 
 @Entity
 @Serializable
-class StepEntity : BaseEntity, CsvSerializable, RecordSerializable {
+class StepEntity : BaseEntity, RecordSerializable {
     var duration: Long = 0
 
     var steps: Long = 0
@@ -32,9 +31,6 @@ class StepEntity : BaseEntity, CsvSerializable, RecordSerializable {
         this.duration = duration
         this.steps = steps
     }
-
-    override fun csvHeader() = "eventId,uuid,received,timestamp,duration,steps"
-    override fun toCsvRow() = "$eventId,$uuid,$received,$timestamp,$duration,$steps"
 
     override fun toRecord() =
         SensorRecord(id = id, timestamp = timestamp, fields = mapOf("Steps" to steps.toString()))

@@ -3,7 +3,6 @@ package kaist.iclab.mobiletracker.db.entity.phone
 import io.objectbox.annotation.Entity
 import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
-import kaist.iclab.mobiletracker.db.entity.CsvSerializable
 import kaist.iclab.mobiletracker.db.entity.RecordSerializable
 import kaist.iclab.mobiletracker.repository.SensorRecord
 import kotlinx.serialization.SerialName
@@ -12,7 +11,7 @@ import java.util.UUID
 
 @Entity
 @Serializable
-class MediaEntity : BaseEntity, CsvSerializable, RecordSerializable {
+class MediaEntity : BaseEntity, RecordSerializable {
     var operation: String = ""
 
     @SerialName("media_type")
@@ -67,12 +66,6 @@ class MediaEntity : BaseEntity, CsvSerializable, RecordSerializable {
         this.dateAdded = dateAdded
         this.dateModified = dateModified
     }
-
-    override fun csvHeader() =
-        "eventId,uuid,received,timestamp,operation,mediaType,storageType,uri,fileName,mimeType,size,dateAdded,dateModified"
-
-    override fun toCsvRow() =
-        "$eventId,$uuid,$received,$timestamp,$operation,$mediaType,$storageType,$uri,$fileName,$mimeType,$size,$dateAdded,$dateModified"
 
     override fun toRecord() = SensorRecord(
         id = id,

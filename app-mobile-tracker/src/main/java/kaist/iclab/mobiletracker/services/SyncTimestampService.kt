@@ -324,7 +324,56 @@ class SyncTimestampService(context: Context) {
             remove("upload_quarantined_batches_$sensorId")
             remove("upload_quarantined_records_$sensorId")
             remove("uploaded_record_count_$sensorId")
+            remove("cold_cursor_id_$sensorId")
+            remove("cold_pending_end_$sensorId")
+            remove("cold_pending_path_$sensorId")
+            remove("cold_segment_$sensorId")
         }
+    }
+
+    // ---- Cold storage (see ColdStorageUploader) --------------------------------------------------
+
+    /** Highest ObjectBox id already in a cold-storage file. Independent of [getUploadCursor]. */
+    fun getColdCursor(sensorId: String): Long = prefs.getLong("cold_cursor_id_$sensorId", 0L)
+
+    /**
+     * The chunk chosen but not yet confirmed uploaded: its last id and object path. Persisted
+     * before the upload starts so a retry re-sends exactly the same id range to the same path,
+     * overwriting rather than leaving an overlapping orphan file. Null when nothing is pending.
+     */
+    fun getColdPendingChunk(sensorId: String): Pair<Long, String>? {
+        val end = prefs.getLong("cold_pending_end_$sensorId", -1L)
+        val path = prefs.getString("cold_pending_path_$sensorId", null)
+        return if (end >= 0 && path != null) end to path else null
+    }
+
+    fun setColdPendingChunk(sensorId: String, endId: Long, path: String) {
+        prefs.edit {
+            putLong("cold_pending_end_$sensorId", endId)
+            putString("cold_pending_path_$sensorId", path)
+        }
+    }
+
+    /** Marks the pending chunk uploaded: the cursor moves to its end and the chunk is cleared. */
+    fun commitColdChunk(sensorId: String, endId: Long) {
+        prefs.edit {
+            putLong("cold_cursor_id_$sensorId", endId)
+            remove("cold_pending_end_$sensorId")
+            remove("cold_pending_path_$sensorId")
+        }
+    }
+
+    /**
+     * Random id baked into this sensor's object names. ObjectBox ids can start over (app data
+     * cleared, reinstall), so ids alone could reuse a path and overwrite an earlier file; a fresh
+     * segment after every reset keeps names unique. Removed with the cursor in
+     * [clearLastSuccessfulUpload].
+     */
+    fun getColdSegment(sensorId: String): String {
+        prefs.getString("cold_segment_$sensorId", null)?.let { return it }
+        val segment = java.util.UUID.randomUUID().toString().substring(0, 8)
+        prefs.edit { putString("cold_segment_$sensorId", segment) }
+        return segment
     }
 
     /**

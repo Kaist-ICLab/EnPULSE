@@ -3,7 +3,6 @@ package kaist.iclab.mobiletracker.db.entity.phone
 import io.objectbox.annotation.Entity
 import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
-import kaist.iclab.mobiletracker.db.entity.CsvSerializable
 import kaist.iclab.mobiletracker.db.entity.RecordSerializable
 import kaist.iclab.mobiletracker.db.obx.JsonStringElementSerializer
 import kaist.iclab.mobiletracker.repository.SensorRecord
@@ -13,7 +12,7 @@ import java.util.UUID
 
 @Entity
 @Serializable
-class AppListChangeEntity : BaseEntity, CsvSerializable, RecordSerializable {
+class AppListChangeEntity : BaseEntity, RecordSerializable {
     @SerialName("changed_app")
     @Serializable(with = JsonStringElementSerializer::class)
     var changedAppJson: String? = null
@@ -37,13 +36,6 @@ class AppListChangeEntity : BaseEntity, CsvSerializable, RecordSerializable {
         initBaseEntity(id, eventId, uuid, received, timestamp, deviceType)
         this.changedAppJson = changedAppJson
         this.appListJson = appListJson
-    }
-
-    override fun csvHeader() = "eventId,uuid,received,timestamp,changedAppJson,appListJson"
-    override fun toCsvRow(): String {
-        val escapedChangedApp = changedAppJson?.replace("\"", "\"\"") ?: ""
-        val escapedAppList = appListJson?.replace("\"", "\"\"") ?: ""
-        return "$eventId,$uuid,$received,$timestamp,\"$escapedChangedApp\",\"$escapedAppList\""
     }
 
     override fun toRecord() = SensorRecord(

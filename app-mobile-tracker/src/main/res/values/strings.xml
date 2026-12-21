@@ -285,6 +285,9 @@
 
     <!-- Sensor Sync Status -->
     <string name="sensor_upload_data">Upload Data</string>
+    <string name="data_upload_cold_storage">Upload to Cold Storage</string>
+    <string name="data_upload_cold_storage_confirm">Upload to Cold Storage</string>
+    <string name="data_upload_cold_storage_message">Are you sure you want to upload all stored data for all sensors to cold storage as files? This is separate from Upload Data.</string>
     <string name="sensor_delete_data">Delete Local Data</string>
     <string name="sensor_delete_data_confirm">Delete local sensor data</string>
     <string name="sensor_delete_data_message">Are you sure you want to delete all local data for this sensor? Data already uploaded to the server will not be affected.\n\nThis action cannot be undone.</string>

@@ -3,7 +3,6 @@ package kaist.iclab.mobiletracker.db.entity.watch
 import io.objectbox.annotation.Entity
 import kaist.iclab.mobiletracker.data.DeviceType
 import kaist.iclab.mobiletracker.db.entity.BaseEntity
-import kaist.iclab.mobiletracker.db.entity.CsvSerializable
 import kaist.iclab.mobiletracker.db.entity.RecordSerializable
 import kaist.iclab.mobiletracker.repository.SensorRecord
 import kotlinx.serialization.SerialName
@@ -12,7 +11,7 @@ import java.util.Locale
 
 @Entity
 @Serializable
-class SkinTemperatureEntity : BaseEntity, CsvSerializable, RecordSerializable {
+class SkinTemperatureEntity : BaseEntity, RecordSerializable {
     @SerialName("ambient_temperature")
     var ambientTemp: Float = 0f
 
@@ -39,9 +38,6 @@ class SkinTemperatureEntity : BaseEntity, CsvSerializable, RecordSerializable {
         this.objectTemp = objectTemp
         this.status = status
     }
-
-    override fun csvHeader() = "eventId,uuid,received,timestamp,ambientTemp,objectTemp,status"
-    override fun toCsvRow() = "$eventId,$uuid,$received,$timestamp,$ambientTemp,$objectTemp,$status"
 
     override fun toRecord() = SensorRecord(
         id = id,
